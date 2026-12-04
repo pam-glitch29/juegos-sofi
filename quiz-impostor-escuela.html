@@ -47,7 +47,8 @@ td,th{padding:8px;border-bottom:1px solid #eee;text-align:left;vertical-align:to
    CONFIGURACIÓN: cambia los valores aquí
    ============================================================ */
 const CFG = {
-  MIN_PLAYERS: 3,
+  MIN_COMBATE: 2,          // mínimo de jugadores para Combate
+  MIN_IMPOSTOR: 3,         // mínimo para ¿Quién es el impostor?
   MAX_PLAYERS: 3,
   HP_START: 3,
 
@@ -290,8 +291,10 @@ function avanzar(){
 function fijarModo(m){ if (!H || H.phase !== 'lobby') return; H.mode = m; broadcast(); }
 function fijarMateria(s){ if (!H || H.phase !== 'lobby') return; H.subject = s; broadcast(); }
 
+function minJugadores(modo){ return modo === 'combate' ? CFG.MIN_COMBATE : CFG.MIN_IMPOSTOR; }
+
 function iniciarJuego(){
-  if (!H || H.phase !== 'lobby' || H.players.length < CFG.MIN_PLAYERS) return;
+  if (!H || H.phase !== 'lobby' || H.players.length < minJugadores(H.mode)) return;
   H.round = 0;
   H.used = {};
   H.players.forEach(p => Object.assign(p, {hp:CFG.HP_START, score:0, alive:true}));
@@ -553,7 +556,7 @@ setInterval(tick, 250);
 function entradaHTML(){
   return `<div class="card">
     <h1>Combate y ¿Quién es el impostor?</h1>
-    <p class="muted">Tres jugadores, un código, cada quien con su dispositivo.</p>
+    <p class="muted">De 2 a 3 jugadores, un código, cada quien con su dispositivo.</p>
     <label>Tu nombre<input id="nombre" maxlength="14"></label>
     <button class="primary" data-a="crear" style="width:100%">Crear sala (anfitrión)</button>
     <hr style="border:0;border-top:1px solid #eee;margin:16px 0">
@@ -603,7 +606,7 @@ function vistaLobby(){
   let h = `<div class="card"><div class="muted">Código de la sala</div><div class="code">${esc(S.code)}</div>
     <p class="muted">Jugadores (${S.players.length}/${CFG.MAX_PLAYERS}):</p><div>${lista}</div></div>`;
   if (isHost) {
-    const faltan = CFG.MIN_PLAYERS - S.players.length;
+    const faltan = minJugadores(S.mode) - S.players.length;
     h += `<div class="card">
       <h2>Modo</h2>
       <div class="row">
