@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combate y ¿Quién es el impostor?</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#fbf5ea;--card:#fff;--ink:#2b2118;--mut:#7a6a58;--acc:#e4572e;--ok:#2e9e5b;--bad:#c93c3c;--blue:#2f6fb0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px}
+#app{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(60,40,20,.08)}
+h1{font-size:1.5rem;margin:.2rem 0 .6rem}
+h2{font-size:1.4rem;margin:.3rem 0 .8rem;line-height:1.3}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--mut);font-weight:600;margin-bottom:10px}
+.timer{font-size:1.4rem;color:var(--acc);font-weight:800}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 16px;cursor:pointer;background:#efe6d6;color:var(--ink);min-height:52px}
+button.opt{display:block;width:100%;margin:8px 0;text-align:left;background:#f4ecdd;font-size:1.1rem}
+button.opt:hover:not(:disabled){background:#ffe3d6}
+button.primary{background:var(--acc);color:#fff}
+button.sel{outline:3px solid var(--blue)}
+button:disabled{opacity:.55;cursor:default}
+input{font:inherit;padding:12px;border-radius:12px;border:2px solid #e2d6c2;width:100%;margin:6px 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.players{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.pl{background:#faf4e8;border-radius:12px;padding:10px}
+.pl.me{outline:2px solid var(--blue)}
+.dead{opacity:.45}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+.code{font-size:2.4rem;letter-spacing:.3em;font-weight:900;color:var(--acc);text-align:center}
+.banner{font-size:1.4rem;font-weight:800;padding:18px;border-radius:14px;text-align:center}
+.imp{background:#2b2118;color:#ffd7a0}
+.crew{background:#dff3e6;color:#1c5a36}
+.ok{color:var(--ok);font-weight:800}
+.bad{color:var(--bad);font-weight:800}
+.muted{color:var(--mut)}
+.err{color:var(--bad);min-height:1.4em}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN: cambia los valores aquí
+   ============================================================ */
+const CFG = {
+  MIN_PLAYERS: 3,
+  MAX_PLAYERS: 3,
+  HP_START: 3,
+
+  // Combate
+  COMBAT_MAX_Q: 10,        // preguntas máximas por partida
+  TIME_COMBAT_Q: 12,       // segundos por pregunta
+  TIME_COMBAT_REVEAL: 5,   // segundos mostrando resultados de cada pregunta
+  PTS_CORRECT: 10,         // por acertar
+  PTS_FASTEST: 5,          // extra para el más rápido que acierta
+
+  // ¿Quién es el impostor?
+  IMP_ROUNDS: 5,           // rondas por partida
+  TIME_ROLE: 4,            // segundos mostrando el rol
+  TIME_IMP_ANSWER: 25,     // segundos para responder
+  TIME_CLUES: 60,          // segundos para comparar pistas (en persona)
+  TIME_VOTE: 30,           // segundos para votar
+  TIME_IMP_REVEAL: 15,     // segundos mostrando resultados de la ronda
+  PTS_IMP_CORRECT: 5,      // por acertar la pregunta
+  PTS_CREW_WIN: 10,        // cada tripulante si atrapan al impostor
+  PTS_IMP_WIN: 20,         // impostor si escapa
+
+  // Red
+  ROOM_PREFIX: 'quiz-impostor-escuela-',
+  // Si la red de la escuela bloquea la conexión directa, agrega un servidor TURN aquí:
+  // PEER_OPTS: {config:{iceServers:[
+  //   {urls:'stun:stun.l.google.com:19302'},
+  //   {urls:'turn:mi-turn.ejemplo.com:3478', username:'usuario', credential:'clave'}
+  // ]}}
+  PEER_OPTS: {},
+  JOIN_TIMEOUT_S: 12       // segundos antes de avisar que no hubo respuesta de la sala
+};
+
+/* ============================================================
+   BANCO DE PREGUNTAS (3.º de primaria)
+   Cada ítem: [pregunta, respuesta correcta, incorrecta, incorrecta, incorrecta]
+   ============================================================ */
+const BANCO = {
+  matematicas: {nombre:'Matemáticas', items:[
+    ["¿Cuánto es 7 + 8?","15","13","14","16"],
+    ["¿Cuánto es 6 × 4?","24","18","20","28"],
+    ["¿Cuánto es 9 × 3?","27","21","24","30"],
+    ["¿Cuánto es 50 − 18?","32","22","38","42"],
+    ["¿Cuánto es 40 + 35?","75","65","85","70"],
+    ["¿Cuánto es 10 ÷ 2?","5","2","4","20"],
+    ["¿Cuánto es 4 × 5?","20","15","25","45"],
+    ["¿Cuánto es 8 + 6?","14","12","13","16"]
+  ]},
+  lectura: {nombre:'Lectura', items:[
+    ["Ana tiene un perro llamado Tito. ¿Cómo se llama el perro?","Tito","Ana","Luna","Pico"],
+    ["En el cuento, el zorro come uvas. ¿Qué come el zorro?","Uvas","Peras","Queso","Pan"],
+    ["Lee: «El gato duerme en la cama». ¿Dónde duerme el gato?","En la cama","En el parque","En el agua","En la escuela"],
+    ["Lee: «Luis fue a la tienda por leche». ¿A dónde fue Luis?","A la tienda","A la escuela","Al parque","Al mar"],
+    ["¿Qué es un sinónimo de «feliz»?","Contento","Triste","Enojado","Cansado"],
+    ["¿Qué es un antónimo de «grande»?","Pequeño","Alto","Ancho","Largo"],
+    ["Lee: «Mi mamá cocina sopa en la tarde». ¿Cuándo cocina la mamá?","En la tarde","En la mañana","En la noche","Al mediodía"],
+    ["Lee: «La lluvia moja las calles». ¿Qué moja la lluvia?","Las calles","El sol","Los árboles","La arena"]
+  ]},
+  ciencias: {nombre:'Ciencias', items:[
+    ["¿Qué necesitan las plantas para crecer?","Agua y luz del sol","Solo dulces","Solo arena seca","Solo fuego"],
+    ["¿Cuál de estos animales es un mamífero?","Perro","Pez","Serpiente","Rana"],
+    ["¿En qué estado tiene forma fija la materia?","Sólido","Líquido","Gas","Humo"],
+    ["¿De dónde viene la mayor parte de la luz del día?","Del Sol","De la Luna","De las nubes","De los árboles"],
+    ["¿Qué órgano usamos para respirar?","Pulmones","Estómago","Corazón","Hígado"],
+    ["¿Qué le pasa al agua cuando se calienta mucho?","Se evapora","Se congela","Se vuelve roca","Se vuelve arena"],
+    ["¿Qué sentido usamos para oler?","El olfato","La vista","El oído","El gusto"],
+    ["¿Qué es un herbívoro?","Un animal que come plantas","Un animal que come carne","Un animal que come peces","Un animal que come insectos"]
+  ]},
+  espanol: {nombre:'Español', items:[
+    ["¿Cuál palabra está escrita correctamente?","escuela","ezcuela","escuella","escuelah"],
+    ["¿Cuál es el plural de «lápiz»?","Lápices","Lápizes","Lapizs","Lápiz"],
+    ["¿Cuál palabra es un verbo?","Correr","Mesa","Rojo","Bonito"],
+    ["¿Cuál es el singular de «flores»?","Flor","Flora","Florero","Florés"],
+    ["¿Qué signo va al final de una pregunta?","?",".",",","!"],
+    ["¿Cuál palabra debe llevar mayúscula inicial?","México","casa","perro","mesa"],
+    ["¿Cuántas sílabas tiene «mariposa»?","4","3","2","5"],
+    ["¿Cuál es el adjetivo en «el perro grande»?","Grande","Perro","El","Ladra"]
+  ]},
+  ingles: {nombre:'Inglés', items:[
+    ["What color is the sun?","Yellow","Blue","Green","Black"],
+    ["How do you say «perro» in English?","Dog","Cat","Bird","Fish"],
+    ["How do you say «rojo» in English?","Red","Blue","Green","Pink"],
+    ["How many legs does a cat have?","Four","Two","Six","Eight"],
+    ["What is the opposite of «big»?","Small","Tall","Long","Hot"],
+    ["What day comes after Monday?","Tuesday","Friday","Sunday","Thursday"],
+    ["How do you say «manzana» in English?","Apple","Banana","Orange","Grape"],
+    ["Which one is a number?","Seven","Dog","Happy","Blue"]
+  ]}
+};
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const barajar = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ahora = () => Date.now();
+const generaCodigo = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += c[Math.floor(Math.random() * c.length)]; return s; };
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+let peer = null;        // conexión PeerJS de este dispositivo
+let myId = null;        // id de este jugador ('host' si es el anfitrión)
+let isHost = false;
+let H = null;           // estado autoritativo (solo en el anfitrión)
+let hostConn = null;    // conexión hacia el anfitrión (solo jugadores)
+let S = null;           // vista pública recibida
+let ME = null;          // vista privada de este jugador
+let DL = 0;             // momento en que termina el temporizador actual
+let MSG = '';           // mensaje de error en pantalla
+
+/* ============================================================
+   ANFITRIÓN
+   ============================================================ */
+function crearSala(){
+  const nombre = (($('#nombre') || {}).value || '').trim().slice(0, 14) || 'Anfitrión';
+  const code = generaCodigo();
+  MSG = '';
+  peer = new Peer(CFG.ROOM_PREFIX + code, CFG.PEER_OPTS);
+  peer.on('open', () => {
+    isHost = true;
+    myId = 'host';
+    H = {code, mode:'combate', subject:'matematicas', players:[], conns:{}, phase:'lobby',
+         round:0, deadline:0, timer:null, next:null, allDone:null, used:{},
+         last:null, reveal:null, impId:null};
+    H.players.push(mkPlayer('host', nombre));
+    peer.on('connection', conn => {
+      H.conns[conn.peer] = conn;
+      conn.on('data', m => onHostMsg(conn.peer, m));
+      conn.on('close', () => onHostDrop(conn.peer));
+    });
+    broadcast();
+  });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') MSG = 'Ese código ya está en uso. Intenta crear la sala otra vez.';
+    else MSG = 'Error de conexión: ' + e.type;
+    try { peer.destroy(); } catch (_) {}
+    peer = null; S = null;
+    render();
+  });
+  render();
+}
+
+function mkPlayer(id, name){
+  return {id, name, hp:CFG.HP_START, score:0, alive:true, role:'tripulante',
+          qText:null, opts:null, correct:-1, choice:-1, at:0, vote:null};
+}
+
+function onHostMsg(id, m){
+  if (!H || !m) return;
+  if (m.t === 'join') return hostJoin(id, m.name);
+  if (m.t === 'answer') return handleAnswer(id, m.i);
+  if (m.t === 'vote') return handleVote(id, m.id);
+}
+
+function onHostDrop(id){
+  if (!H) return;
+  delete H.conns[id];
+  if (H.phase === 'lobby') {
+    H.players = H.players.filter(p => p.id !== id);
+    broadcast();
+  }
+}
+
+function sendTo(id, msg){
+  const c = H.conns[id];
+  if (c && c.open) c.send(msg);
+}
+
+function hostJoin(id, name){
+  if (H.phase !== 'lobby') return sendTo(id, {t:'err', m:'La partida ya empezó.'});
+  if (H.players.length >= CFG.MAX_PLAYERS) return sendTo(id, {t:'err', m:'La sala está llena.'});
+  if (H.players.some(p => p.id === id)) return;
+  H.players.push(mkPlayer(id, String(name || 'Jugador').slice(0, 14)));
+  broadcast();
+}
+
+function aliveCount(){ return H.players.filter(p => p.alive).length; }
+function nombreDe(id){ const p = H.players.find(x => x.id === id); return p ? p.name : '?'; }
+
+function pickItem(subj, exclude){
+  const n = BANCO[subj].items.length;
+  const used = H.used[subj] || (H.used[subj] = new Set());
+  let pool = [...Array(n).keys()].filter(i => !used.has(i) && !exclude.includes(i));
+  if (!pool.length) { used.clear(); pool = [...Array(n).keys()].filter(i => !exclude.includes(i)); }
+  const idx = pool[Math.floor(Math.random() * pool.length)];
+  used.add(idx);
+  return idx;
+}
+
+function makeQ(subj, idx){
+  const [q, c, ...w] = BANCO[subj].items[idx];
+  const opts = barajar([c, ...w]);
+  return {q, opts, correct: opts.indexOf(c)};
+}
+
+function setPhase(fase, ms, next, allDone){
+  clearTimeout(H.timer);
+  H.phase = fase;
+  H.deadline = ahora() + ms;
+  H.next = next;
+  H.allDone = allDone || null;
+  H.timer = setTimeout(next, ms);
+  broadcast();
+}
+
+function avanzar(){
+  clearTimeout(H.timer);
+  if (H.next) H.next();
+}
+
+function fijarModo(m){ if (!H || H.phase !== 'lobby') return; H.mode = m; broadcast(); }
+function fijarMateria(s){ if (!H || H.phase !== 'lobby') return; H.subject = s; broadcast(); }
+
+function iniciarJuego(){
+  if (!H || H.phase !== 'lobby' || H.players.length < CFG.MIN_PLAYERS) return;
+  H.round = 0;
+  H.used = {};
+  H.players.forEach(p => Object.assign(p, {hp:CFG.HP_START, score:0, alive:true}));
+  if (H.mode === 'combate') combatNext(); else impNext();
+}
+
+function volverLobby(){
+  clearTimeout(H.timer);
+  H.phase = 'lobby'; H.next = null; H.allDone = null; H.last = null; H.reveal = null; H.deadline = 0;
+  H.players.forEach(p => Object.assign(p, {hp:CFG.HP_START, score:0, alive:true, choice:-1, vote:null, role:'tripulante', qText:null, opts:null}));
+  broadcast();
+}
+
+function endGame(){
+  clearTimeout(H.timer);
+  H.phase = 'fin'; H.next = null; H.allDone = null; H.deadline = 0;
+  broadcast();
+}
+
+/* ----- Modo combate ----- */
+function combatNext(){
+  if (aliveCount() <= 1 || H.round >= CFG.COMBAT_MAX_Q) return endGame();
+  H.round++;
+  const q = makeQ(H.subject, pickItem(H.subject, []));
+  H.last = null;
+  H.players.forEach(p => {
+    p.choice = -1; p.at = 0; p.vote = null;
+    if (p.alive) Object.assign(p, {qText:q.q, opts:q.opts, correct:q.correct});
+  });
+  setPhase('combate_pregunta', CFG.TIME_COMBAT_Q * 1000, combatResolve,
+           () => H.players.filter(p => p.alive).every(p => p.choice >= 0));
+}
+
+function combatResolve(){
+  const vivos = H.players.filter(p => p.alive);
+  const aciertos = vivos.filter(p => p.choice >= 0 && p.choice === p.correct).sort((a, b) => a.at - b.at);
+  const rapido = aciertos[0] || null;
+  const filas = vivos.map(p => {
+    const ok = p.choice >= 0 && p.choice === p.correct;
+    let dmg = 0;
+    if (ok) {
+      p.score += CFG.PTS_CORRECT + (p === rapido ? CFG.PTS_FASTEST : 0);
+    } else if (rapido) {
+      dmg = 1;
+      p.hp -= 1;
+      if (p.hp <= 0) p.alive = false;
+    }
+    return {name:p.name, elegida: p.choice >= 0 ? p.opts[p.choice] : 'Sin respuesta', ok, dmg, murio: !p.alive};
+  });
+  H.last = {pregunta: vivos[0].qText, correcta: vivos[0].opts[vivos[0].correct], filas, rapido: rapido ? rapido.name : null};
+  setPhase('combate_resultado', CFG.TIME_COMBAT_REVEAL * 1000, combatNext);
+}
+
+/* ----- Modo ¿Quién es el impostor? ----- */
+function impNext(){
+  if (H.round >= CFG.IMP_ROUNDS) return endGame();
+  H.round++;
+  const cIdx = pickItem(H.subject, []);
+  const iIdx = pickItem(H.subject, [cIdx]);
+  const cq = makeQ(H.subject, cIdx);
+  const iq = makeQ(H.subject, iIdx);
+  const imp = H.players[Math.floor(Math.random() * H.players.length)];
+  H.impId = imp.id;
+  H.reveal = null; H.last = null;
+  H.players.forEach(p => {
+    const q = p === imp ? iq : cq;
+    Object.assign(p, {role: p === imp ? 'impostor' : 'tripulante', qText:q.q, opts:q.opts, correct:q.correct, choice:-1, at:0, vote:null});
+  });
+  setPhase('imp_rol', CFG.TIME_ROLE * 1000, impResponder);
+}
+
+function impResponder(){
+  setPhase('imp_responder', CFG.TIME_IMP_ANSWER * 1000, impPistas, () => H.players.every(p => p.choice >= 0));
+}
+
+function impPistas(){
+  setPhase('imp_pistas', CFG.TIME_CLUES * 1000, impVotar);
+}
+
+function impVotar(){
+  H.players.forEach(p => p.vote = null);
+  setPhase('imp_votar', CFG.TIME_VOTE * 1000, impResolve, () => H.players.every(p => p.vote !== null));
+}
+
+function impResolve(){
+  const cuenta = {};
+  H.players.forEach(p => { if (p.vote !== null) cuenta[p.vote] = (cuenta[p.vote] || 0) + 1; });
+  const cifras = Object.values(cuenta);
+  const max = cifras.length ? Math.max(...cifras) : 0;
+  const top = Object.keys(cuenta).filter(k => cuenta[k] === max);
+  const atrapado = top.length === 1 && top[0] === H.impId;
+
+  H.players.forEach(p => {
+    if (p.choice >= 0 && p.choice === p.correct) p.score += CFG.PTS_IMP_CORRECT;
+    if (atrapado && p.id !== H.impId) p.score += CFG.PTS_CREW_WIN;
+  });
+  if (!atrapado) H.players.find(p => p.id === H.impId).score += CFG.PTS_IMP_WIN;
+
+  H.reveal = {
+    atrapado,
+    impostor: nombreDe(H.impId),
+    votos: H.players.map(p => ({votante: p.name, por: p.vote ? nombreDe(p.vote) : 'Nadie'})),
+    filas: H.players.map(p => ({
+      name: p.name,
+      impostor: p.id === H.impId,
+      pregunta: p.qText,
+      elegida: p.choice >= 0 ? p.opts[p.choice] : 'Sin respuesta',
+      correcta: p.opts[p.correct],
+      ok: p.choice === p.correct
+    }))
+  };
+  setPhase('imp_revelar', CFG.TIME_IMP_REVEAL * 1000, impNext);
+}
+
+/* ----- Respuestas y votos ----- */
+function handleAnswer(id, i){
+  const p = H.players.find(x => x.id === id);
+  if (!p || p.choice >= 0 || !p.opts || typeof i !== 'number' || i < 0 || i >= p.opts.length) return;
+  if (H.phase === 'combate_pregunta') { if (!p.alive) return; }
+  else if (H.phase !== 'imp_responder') return;
+  p.choice = i;
+  p.at = ahora();
+  if (H.allDone && H.allDone()) avanzar(); else broadcast();
+}
+
+function handleVote(id, target){
+  const p = H.players.find(x => x.id === id);
+  if (!p || H.phase !== 'imp_votar' || p.vote !== null || target === id) return;
+  if (!H.players.some(x => x.id === target)) return;
+  p.vote = target;
+  if (H.allDone && H.allDone()) avanzar(); else broadcast();
+}
+
+/* ----- Difusión del estado ----- */
+function pubState(){
+  const f = H.phase;
+  const hecho = p => (f === 'combate_pregunta' || f === 'imp_responder') ? p.choice >= 0
+                    : f === 'imp_votar' ? p.vote !== null : false;
+  return {
+    code: H.code, mode: H.mode, subject: H.subject, phase: f,
+    round: H.round, total: H.mode === 'combate' ? CFG.COMBAT_MAX_Q : CFG.IMP_ROUNDS,
+    left: Math.max(0, H.deadline - ahora()),
+    players: H.players.map(p => ({id:p.id, name:p.name, hp:p.hp, score:p.score, alive:p.alive, done:hecho(p)})),
+    pistas: f === 'imp_pistas' ? H.players.map(p => ({name:p.name, text: p.choice >= 0 ? p.opts[p.choice] : 'Sin respuesta'})) : null,
+    last: H.last,
+    reveal: H.reveal
+  };
+}
+
+function privateFor(id){
+  const p = H.players.find(x => x.id === id);
+  if (!p) return null;
+  const f = H.phase;
+  const veQ = (f === 'combate_pregunta' && p.alive) ||
+              ['imp_rol','imp_responder','imp_pistas','imp_votar','imp_revelar'].includes(f);
+  return {
+    role: p.role,
+    q: veQ && p.qText ? {texto: p.qText, opts: p.opts} : null,
+    choice: p.choice,
+    vote: p.vote
+  };
+}
+
+function broadcast(){
+  const s = pubState();
+  Object.entries(H.conns).forEach(([id, c]) => { if (c.open) c.send({t:'state', s, me: privateFor(id)}); });
+  S = s;
+  ME = privateFor('host');
+  DL = ahora() + s.left;
+  render();
+}
+
+/* ============================================================
+   JUGADORES
+   ============================================================ */
+let joinTimer = null, joinRetry = null;
+
+function fallaUnion(texto){
+  clearTimeout(joinTimer); clearTimeout(joinRetry);
+  try { if (peer) peer.destroy(); } catch (_) {}
+  peer = null; hostConn = null; S = null;
+  MSG = texto;
+  render();
+}
+
+function unirse(){
+  const nombre = (($('#nombre') || {}).value || '').trim().slice(0, 14) || 'Jugador';
+  const code = (($('#codigo') || {}).value || '').trim().toUpperCase();
+  if (code.length !== 4) { MSG = 'El código tiene 4 letras.'; render(); return; }
+  MSG = '';
+  peer = new Peer(undefined, CFG.PEER_OPTS);
+  peer.on('open', id => {
+    myId = id;
+    const c = peer.connect(CFG.ROOM_PREFIX + code, {reliable: true});
+    hostConn = c;
+    const enviaUnion = () => { if (c.open) c.send({t:'join', name: nombre}); };
+    c.on('open', enviaUnion);
+    // Reintento a los 4 s por si el primer mensaje se perdió
+    joinRetry = setTimeout(() => { if (!S) enviaUnion(); }, 4000);
+    // Tiempo límite: si no llega el estado de la sala, avisamos en vez de quedarnos colgados
+    joinTimer = setTimeout(() => {
+      if (!S) fallaUnion('No llegó respuesta de la sala. Casi siempre la red de la escuela bloquea la conexión directa entre dispositivos. Prueben otra red (por ejemplo, datos del celular en un dispositivo) o pidan configurar un servidor TURN.');
+    }, CFG.JOIN_TIMEOUT_S * 1000);
+    c.on('data', onClientMsg);
+    c.on('error', () => fallaUnion('Error en la conexión con el anfitrión.'));
+    c.on('close', () => fallaUnion('Se perdió la conexión con el anfitrión.'));
+  });
+  peer.on('error', e => {
+    fallaUnion(e.type === 'peer-unavailable'
+      ? 'No encontré esa sala. Revisa el código y que el anfitrión ya la haya creado.'
+      : 'Error de conexión: ' + e.type);
+  });
+  render();
+}
+
+function onClientMsg(m){
+  if (m.t === 'state') {
+    clearTimeout(joinTimer); clearTimeout(joinRetry);
+    S = m.s; ME = m.me; DL = ahora() + S.left; MSG = ''; render();
+  }
+  if (m.t === 'err') { MSG = m.m; S = null; render(); }
+}
+
+function responder(i){
+  if (isHost) return handleAnswer('host', i);
+  if (hostConn && hostConn.open) hostConn.send({t:'answer', i});
+}
+
+function votar(id){
+  if (isHost) return handleVote('host', id);
+  if (hostConn && hostConn.open) hostConn.send({t:'vote', id});
+}
+
+/* ============================================================
+   INTERFAZ
+   ============================================================ */
+function render(){
+  const app = $('#app');
+  if (!peer) { app.innerHTML = entradaHTML(); return; }
+  if (!S) {
+    app.innerHTML = `<div class="card"><h1>Conectando…</h1><p class="err">${esc(MSG)}</p>
+      <button data-a="volver">Volver</button></div>`;
+    return;
+  }
+  app.innerHTML = vistaHTML() + controlesHost();
+  tick();
+}
+
+function tick(){
+  const el = document.getElementById('seg');
+  if (el && S) el.textContent = Math.max(0, Math.ceil((DL - ahora()) / 1000));
+}
+setInterval(tick, 250);
+
+function entradaHTML(){
+  return `<div class="card">
+    <h1>Combate y ¿Quién es el impostor?</h1>
+    <p class="muted">Tres jugadores, un código, cada quien con su dispositivo.</p>
+    <label>Tu nombre<input id="nombre" maxlength="14"></label>
+    <button class="primary" data-a="crear" style="width:100%">Crear sala (anfitrión)</button>
+    <hr style="border:0;border-top:1px solid #eee;margin:16px 0">
+    <label>Código de la sala<input id="codigo" maxlength="4" style="text-transform:uppercase"></label>
+    <button data-a="unirse" style="width:100%">Unirme</button>
+    <p class="err">${esc(MSG)}</p>
+  </div>`;
+}
+
+function vistaHTML(){
+  if (S.phase === 'lobby') return vistaLobby();
+  if (S.phase === 'fin') return vistaFin();
+  if (S.phase.startsWith('combate')) return vistaCombate();
+  return vistaImpostor();
+}
+
+function cab(){
+  return `<div class="top"><span>${esc(BANCO[S.subject].nombre)} · ${S.mode === 'combate' ? 'Combate' : '¿Quién es el impostor?'} · Ronda ${S.round}/${S.total}</span><span class="timer" id="seg"></span></div>`;
+}
+
+function badge(p){
+  if (S.mode === 'combate') {
+    if (!p.alive) return ' · <span class="bad">eliminado</span>';
+    return (S.phase === 'combate_pregunta' && p.done) ? ' · ✔ respondió' : '';
+  }
+  if (S.phase === 'imp_responder' && p.done) return ' · ✔ respondió';
+  if (S.phase === 'imp_votar' && p.done) return ' · ✔ votó';
+  return '';
+}
+
+function tablero(){
+  return `<div class="players">${S.players.map(p => `
+    <div class="pl ${p.id === myId ? 'me' : ''} ${p.alive ? '' : 'dead'}">
+      <b>${esc(p.name)}</b>${p.id === myId ? ' (tú)' : ''}<br>
+      ${S.mode === 'combate' ? `<span>${'❤️'.repeat(Math.max(0, p.hp)) || '💀'}</span> · ` : ''}
+      <span>${p.score} pts</span>${badge(p)}
+    </div>`).join('')}</div>`;
+}
+
+function opciones(opts, elegida){
+  const bloqueado = elegida >= 0;
+  return opts.map((t, i) => `<button class="opt ${elegida === i ? 'sel' : ''}" data-a="responder" data-i="${i}" ${bloqueado ? 'disabled' : ''}>${esc(t)}</button>`).join('');
+}
+
+function vistaLobby(){
+  const lista = S.players.map(p => `<span class="pl" style="display:inline-block;margin:4px">${esc(p.name)}${p.id === myId ? ' (tú)' : ''}</span>`).join(' ');
+  let h = `<div class="card"><div class="muted">Código de la sala</div><div class="code">${esc(S.code)}</div>
+    <p class="muted">Jugadores (${S.players.length}/${CFG.MAX_PLAYERS}):</p><div>${lista}</div></div>`;
+  if (isHost) {
+    const faltan = CFG.MIN_PLAYERS - S.players.length;
+    h += `<div class="card">
+      <h2>Modo</h2>
+      <div class="row">
+        <button class="${S.mode === 'combate' ? 'primary' : ''}" data-a="modo" data-v="combate" style="flex:1">⚔️ Combate</button>
+        <button class="${S.mode === 'impostor' ? 'primary' : ''}" data-a="modo" data-v="impostor" style="flex:1">🕵️ ¿Quién es el impostor?</button>
+      </div>
+      <h2 style="margin-top:14px">Materia</h2>
+      <div class="row">
+        ${Object.entries(BANCO).map(([k, v]) => `<button class="${S.subject === k ? 'primary' : ''}" data-a="materia" data-v="${k}">${v.nombre}</button>`).join('')}
+      </div>
+      <p class="muted">${S.mode === 'combate'
+        ? 'Cada pregunta tiene tiempo límite. El más rápido que acierta golpea a los que fallan.'
+        : 'Todos reciben preguntas del mismo tema, pero el impostor recibe una distinta. Hay que descubrirlo comparando respuestas y pistas.'}</p>
+      <button class="primary" data-a="iniciar" style="width:100%;margin-top:10px" ${faltan > 0 ? 'disabled' : ''}>
+        ${faltan > 0 ? `Faltan ${faltan} jugador(es)` : 'Empezar'}
+      </button>
+    </div>`;
+  } else {
+    h += `<div class="card muted">Esperando a que el anfitrión elija el modo y empiece…</div>`;
+  }
+  return h;
+}
+
+function vistaCombate(){
+  let h = `<div class="card">${cab()}${tablero()}</div>`;
+  if (S.phase === 'combate_pregunta') {
+    if (!ME || !ME.q) {
+      h += `<div class="card"><h2>Estás fuera de la batalla</h2><p class="muted">Observa a los demás jugadores.</p></div>`;
+    } else {
+      h += `<div class="card"><h2>${esc(ME.q.texto)}</h2>${opciones(ME.q.opts, ME.choice)}
+        ${ME.choice >= 0 ? '<p class="muted">Esperando a los demás…</p>' : ''}</div>`;
+    }
+  } else {
+    const r = S.last;
+    if (r) {
+      h += `<div class="card"><h2>${esc(r.pregunta)}</h2>
+        <p>Respuesta correcta: <b class="ok">${esc(r.correcta)}</b></p>
+        <table>${r.filas.map(x => `<tr>
+          <td>${esc(x.name)}</td><td>${esc(x.elegida)}</td>
+          <td class="${x.ok ? 'ok' : 'bad'}">${x.ok ? '✔' : '✘'}</td>
+          <td>${x.dmg ? '−1 ❤️' : ''}${x.murio ? ' 💀' : ''}</td></tr>`).join('')}</table>
+        <p>${r.rapido ? `Más rápido: <b>${esc(r.rapido)}</b>` : 'Nadie acertó, nadie recibe daño'}</p></div>`;
+    }
+  }
+  return h;
+}
+
+function vistaImpostor(){
+  let h = `<div class="card">${cab()}${tablero()}</div>`;
+  const f = S.phase;
+
+  if (f === 'imp_rol') {
+    h += ME && ME.role === 'impostor'
+      ? `<div class="banner imp">🕵️ Eres el IMPOSTOR<br><span style="font-size:1rem">Recibirás una pregunta distinta. Escucha, responde y no te delates.</span></div>`
+      : `<div class="banner crew">🧑 Eres TRIPULANTE<br><span style="font-size:1rem">Contesta bien y busca al impostor.</span></div>`;
+  }
+
+  else if (f === 'imp_responder') {
+    if (ME && ME.q) {
+      h += `<div class="card"><h2>${esc(ME.q.texto)}</h2>${opciones(ME.q.opts, ME.choice)}
+        ${ME.choice >= 0 ? '<p class="muted">Esperando a los demás…</p>' : ''}</div>`;
+    }
+  }
+
+  else if (f === 'imp_pistas') {
+    h += `<div class="card"><h2>Comparen respuestas y pistas</h2>
+      <p class="muted">Hablen en voz alta: ¿quién dio una respuesta distinta o rara? Pueden tener preguntas distintas.</p>
+      <table>${S.pistas.map(x => `<tr><td>${esc(x.name)}</td><td><b>${esc(x.text)}</b></td></tr>`).join('')}</table></div>`;
+  }
+
+  else if (f === 'imp_votar') {
+    const otros = S.players.filter(p => p.id !== myId);
+    h += `<div class="card"><h2>¿Quién es el impostor?</h2>`;
+    if (ME && ME.vote !== null) h += `<p class="muted">Ya votaste. Esperando a los demás…</p>`;
+    else h += otros.map(p => `<button class="opt" data-a="votar" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join('');
+    h += `</div>`;
+  }
+
+  else if (f === 'imp_revelar') {
+    const r = S.reveal;
+    if (r) {
+      h += `<div class="card">
+        <div class="banner ${r.atrapado ? 'crew' : 'imp'}">${r.atrapado ? '¡Atraparon al impostor!' : 'El impostor escapó'}<br>
+          <span style="font-size:1rem">El impostor era: ${esc(r.impostor)}</span></div>
+        <h2 style="margin-top:14px">Votos</h2>
+        <table>${r.votos.map(v => `<tr><td>${esc(v.votante)}</td><td>votó por ${esc(v.por)}</td></tr>`).join('')}</table>
+        <h2 style="margin-top:14px">Preguntas y respuestas</h2>
+        <table>${r.filas.map(x => `<tr>
+          <td>${esc(x.name)}${x.impostor ? ' 🕵️' : ''}</td>
+          <td>${esc(x.pregunta)}<br><span class="muted">Correcta: ${esc(x.correcta)} · Respondió: ${esc(x.elegida)}</span></td>
+          <td class="${x.ok ? 'ok' : 'bad'}">${x.ok ? '✔' : '✘'}</td></tr>`).join('')}</table>
+      </div>`;
+    }
+  }
+  return h;
+}
+
+function vistaFin(){
+  const orden = [...S.players].sort((a, b) => (b.alive - a.alive) || (b.score - a.score));
+  const empate = orden.length > 1 && orden[0].score === orden[1].score && orden[0].alive === orden[1].alive;
+  const ganador = empate ? 'Empate' : `Ganó: ${esc(orden[0].name)}`;
+  return `<div class="card"><h1>Fin de la partida</h1>
+    <div class="banner crew">${ganador}</div>
+    <table style="margin-top:14px">${orden.map((p, i) => `<tr>
+      <td>${i + 1}. ${esc(p.name)}${p.id === myId ? ' (tú)' : ''}</td>
+      <td>${S.mode === 'combate' ? (p.alive ? '❤️ vivo' : '💀') : ''}</td>
+      <td><b>${p.score} pts</b></td></tr>`).join('')}</table></div>`;
+}
+
+function controlesHost(){
+  if (!isHost) return '';
+  if (S.phase === 'lobby') return '';
+  if (S.phase === 'fin') return `<div class="card"><button class="primary" data-a="lobby" style="width:100%">Nueva partida</button></div>`;
+  return `<div class="card"><button data-a="saltar" style="width:100%">Siguiente fase ⏭</button></div>`;
+}
+
+/* ============================================================
+   EVENTOS
+   ============================================================ */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.a;
+  if (a === 'crear') return crearSala();
+  if (a === 'unirse') return unirse();
+  if (a === 'volver') { try { if (peer) peer.destroy(); } catch (_) {} peer = null; S = null; MSG = ''; return render(); }
+  if (a === 'responder') return responder(Number(b.dataset.i));
+  if (a === 'votar') return votar(b.dataset.id);
+  if (!isHost) return;
+  if (a === 'iniciar') return iniciarJuego();
+  if (a === 'modo') return fijarModo(b.dataset.v);
+  if (a === 'materia') return fijarMateria(b.dataset.v);
+  if (a === 'saltar') return avanzar();
+  if (a === 'lobby') return volverLobby();
+});
+
+render();
+</script>
+</body>
+</html>
