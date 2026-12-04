@@ -71,12 +71,20 @@ const CFG = {
 
   // Red
   ROOM_PREFIX: 'quiz-impostor-escuela-',
-  // Si la red de la escuela bloquea la conexión directa, agrega un servidor TURN aquí:
-  // PEER_OPTS: {config:{iceServers:[
-  //   {urls:'stun:stun.l.google.com:19302'},
-  //   {urls:'turn:mi-turn.ejemplo.com:3478', username:'usuario', credential:'clave'}
-  // ]}}
-  PEER_OPTS: {},
+  // Servidores STUN (gratis, sin cuenta): sirven cuando la red permite conexión directa
+  STUN: [{urls:'stun:stun.l.google.com:19302'}, {urls:'stun:stun.cloudflare.com:3478'}],
+  // Servidores TURN de Metered: retransmiten cuando la red bloquea la conexión directa.
+  // Pega aquí el arreglo de ICE servers que da el panel de Metered (usuario y contraseña).
+  TURN_SERVERS: [
+    {urls:'stun:stun.relay.metered.ca:80'},
+    {urls:'turn:global.relay.metered.ca:80', username:'db819e362b3a88835e55c13c', credential:'kLwkrpzg4WtendFa'},
+    {urls:'turn:global.relay.metered.ca:80?transport=tcp', username:'db819e362b3a88835e55c13c', credential:'kLwkrpzg4WtendFa'},
+    {urls:'turn:global.relay.metered.ca:443', username:'db819e362b3a88835e55c13c', credential:'kLwkrpzg4WtendFa'},
+    {urls:'turns:global.relay.metered.ca:443?transport=tcp', username:'db819e362b3a88835e55c13c', credential:'kLwkrpzg4WtendFa'}
+  ],
+  // Alternativa: URL para pedir credenciales con API key
+  // 'https://TU-APP.metered.live/api/v1/turn/credentials?apiKey=TU_CLAVE'
+  TURN_URL: '',
   JOIN_TIMEOUT_S: 12       // segundos antes de avisar que no hubo respuesta de la sala
 };
 
@@ -162,11 +170,31 @@ let MSG = '';           // mensaje de error en pantalla
 /* ============================================================
    ANFITRIÓN
    ============================================================ */
-function crearSala(){
+// Pide credenciales TURN (si hay) y arma las opciones de PeerJS
+let turnCache = null;
+async function peerOpts(){
+  let ice = CFG.STUN.concat(CFG.TURN_SERVERS);
+  if (CFG.TURN_URL) {
+    try {
+      if (!turnCache) {
+        const r = await fetch(CFG.TURN_URL);
+        if (r.ok) turnCache = await r.json();
+      }
+      if (Array.isArray(turnCache)) ice = ice.concat(turnCache);
+    } catch (_) { /* sin TURN: seguimos solo con STUN */ }
+  }
+  return {config: {iceServers: ice}};
+}
+
+async function crearSala(){
   const nombre = (($('#nombre') || {}).value || '').trim().slice(0, 14) || 'Anfitrión';
   const code = generaCodigo();
   MSG = '';
-  peer = new Peer(CFG.ROOM_PREFIX + code, CFG.PEER_OPTS);
+  peer = {};  // marcador: muestra "Conectando…" mientras llegan las credenciales
+  render();
+  const opts = await peerOpts();
+  if (!peer) return;  // pulsaron "Volver" mientras esperábamos
+  peer = new Peer(CFG.ROOM_PREFIX + code, opts);
   peer.on('open', () => {
     isHost = true;
     myId = 'host';
@@ -449,12 +477,16 @@ function fallaUnion(texto){
   render();
 }
 
-function unirse(){
+async function unirse(){
   const nombre = (($('#nombre') || {}).value || '').trim().slice(0, 14) || 'Jugador';
   const code = (($('#codigo') || {}).value || '').trim().toUpperCase();
   if (code.length !== 4) { MSG = 'El código tiene 4 letras.'; render(); return; }
   MSG = '';
-  peer = new Peer(undefined, CFG.PEER_OPTS);
+  peer = {};  // marcador: muestra "Conectando…" mientras llegan las credenciales
+  render();
+  const opts = await peerOpts();
+  if (!peer) return;  // pulsaron "Volver" mientras esperábamos
+  peer = new Peer(undefined, opts);
   peer.on('open', id => {
     myId = id;
     const c = peer.connect(CFG.ROOM_PREFIX + code, {reliable: true});
