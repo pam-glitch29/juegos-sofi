@@ -1,0 +1,137 @@
+@font-face { font-family: Baloo; src: url(fuentes/baloo-2-latin-wght-normal.woff2) format('woff2'); font-weight: 400 800; font-display: swap }
+@font-face { font-family: Figtree; src: url(fuentes/figtree-latin-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap }
+/* Un solo código de color en todo el banco: azul = lo que tú pones, naranja = lo que gana solo. */
+:root {
+  color-scheme: light;
+  --fondo: #EDF2FB; --papel: #fff; --tinta: #16224A; --tinta2: #55608A; --linea: #D5DEF0;
+  --azul: #2F5FD0; --azul-hondo: #1E3F9A; --azul-claro: #DCE6FB;
+  --naranja: #E08A00; --naranja-claro: #FFF0D2; --rojo: #B4233C; --rojo-claro: #FCE6EA;
+  --titulos: Baloo, "Trebuchet MS", sans-serif;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 17px/1.5 Figtree, system-ui, sans-serif }
+h1, h2, h3, .cifra { font-family: var(--titulos); line-height: 1.15; margin: 0; text-wrap: balance }
+h1 { font-size: 1.7rem; font-weight: 700 }
+h2 { font-size: 1.3rem; font-weight: 700 }
+h3 { font-size: 1.12rem; font-weight: 600 }
+p { margin: 0 }
+.cifra { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em }
+.suave { color: var(--tinta2) }
+.chico { font-size: .9rem }
+#app { max-width: 680px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom)) }
+.cargando { padding: 40vh 0; text-align: center; color: var(--tinta2) }
+main { display: grid; gap: 28px }
+section { display: grid; gap: 12px }
+.fila { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.fila > * { min-width: 0 }
+header.arriba { margin: 4px 0 18px }
+
+button, .boton { font: 600 1rem/1.2 Figtree, system-ui, sans-serif; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; touch-action: manipulation }
+.boton { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 20px; border-radius: 14px; background: var(--azul); color: #fff; text-align: center }
+.boton:hover { background: var(--azul-hondo) }
+.boton.claro { background: var(--azul-claro); color: var(--azul-hondo) }
+.boton.claro:hover { background: #cbdaf8 }
+.boton.peligro { background: var(--rojo-claro); color: var(--rojo) }
+.boton:disabled { opacity: .55; cursor: default }
+.boton.ancho { width: 100% }
+.liga { color: var(--azul-hondo); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 4px }
+.botones { display: flex; flex-wrap: wrap; gap: 10px }
+.botones .boton { flex: 1 1 140px }
+:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px }
+
+/* Tarjeta: el saldo vive dentro de ella */
+.tarjeta { position: relative; overflow: hidden; border-radius: 22px; padding: 20px 22px; min-height: 200px; color: #fff; background: var(--azul-hondo); display: flex; flex-direction: column; justify-content: space-between }
+.tarjeta svg.ondas { position: absolute; right: -30px; bottom: -40px; width: 230px; height: 230px }
+.tarjeta > *:not(svg) { position: relative }
+.tarjeta .cifra { font-size: clamp(2.6rem, 13vw, 3.6rem); line-height: 1 }
+.tarjeta .nombre { font: 600 1.05rem var(--titulos) }
+.tarjeta small { font-size: .95rem; opacity: .9 }
+
+.papel { background: var(--papel); border-radius: 18px; padding: 16px }
+.promo { background: var(--naranja-claro); border-radius: 18px; padding: 14px 16px }
+.lista { background: var(--papel); border-radius: 18px; padding: 2px 16px; list-style: none; margin: 0 }
+.lista li { padding: 12px 0; display: flex; gap: 12px; justify-content: space-between; align-items: center }
+.lista li + li { border-top: 1px solid var(--linea) }
+.lista li > :first-child { min-width: 0; overflow-wrap: anywhere }
+.lista .cifra { white-space: nowrap; font-size: 1.1rem }
+.fecha { font-size: .95rem; color: var(--tinta2); font-weight: 600; margin-top: 4px }
+
+.frascos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px }
+.frasco { background: var(--papel); border-radius: 18px; padding: 14px 12px; text-align: center; display: grid; gap: 3px; justify-items: center; align-content: start; font-weight: 400 }
+.frasco:hover { box-shadow: inset 0 0 0 2px var(--azul) }
+.frasco svg { width: 92px; height: 112px }
+.frasco .cifra { font-size: 1.35rem }
+.frasco.nuevo { border: 2px dashed #A9BCE6; background: none; align-content: center; min-height: 190px; color: var(--azul-hondo); font-weight: 600 }
+.frasco .mas { font: 600 2.6rem/1 var(--titulos) }
+.leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: .9rem; color: var(--tinta2) }
+.leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; background: var(--azul); vertical-align: -1px }
+.leyenda i.n { background: var(--naranja) }
+
+nav { position: fixed; inset: auto 0 0 0; background: var(--papel); border-top: 1px solid var(--linea); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 5 }
+nav button { flex: 1; max-width: 160px; min-height: 54px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: .84rem; color: var(--tinta2); border-radius: 12px }
+nav button[aria-current] { color: var(--azul-hondo); background: var(--azul-claro) }
+nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+
+dialog { border: 0; border-radius: 24px; padding: 22px 20px; width: min(500px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; color: var(--tinta); background: var(--papel) }
+dialog::backdrop { background: rgba(14, 24, 60, .5) }
+form, .forma { display: grid; gap: 16px }
+label, fieldset { display: grid; gap: 6px; font-weight: 600; border: 0; padding: 0; margin: 0; min-width: 0 }
+label span.suave, legend + .suave { font-weight: 400 }
+input:not([type=range], [type=checkbox], [type=radio]), select { font: 400 1.05rem Figtree, system-ui, sans-serif; color: var(--tinta); width: 100%; min-width: 0; min-height: 50px; padding: 10px 14px; border: 1.5px solid #A9B6D6; border-radius: 12px; background-color: #fff; appearance: none }
+input.monto:not([type=range]) { font: 700 2.3rem var(--titulos); text-align: center; min-height: 76px }
+input[type=range] { width: 100%; accent-color: var(--azul); height: 32px; margin: 0 }
+input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--azul); flex: none; margin: 0 }
+.casilla { display: flex; gap: 12px; align-items: flex-start }
+.iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px }
+.iconos label { position: relative; display: grid; place-items: center; height: 48px; font-size: 1.6rem; border-radius: 12px; background: var(--fondo); cursor: pointer }
+.iconos input { position: absolute; opacity: 0; inset: 0 }
+.iconos label:has(:checked) { background: var(--azul-claro); box-shadow: inset 0 0 0 2.5px var(--azul) }
+.iconos label:has(:focus-visible) { outline: 3px solid var(--naranja) }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.error { color: var(--rojo); font-weight: 600 }
+.error:empty { display: none }
+details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; color: var(--azul-hondo) }
+
+#aviso { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); translate: -50% 0; background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 14px; max-width: calc(100vw - 32px); width: max-content; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9 }
+#aviso.ver { opacity: 1 }
+.demo { background: var(--tinta); color: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; display: grid; gap: 8px; font-size: .95rem }
+.demo .botones .boton { min-height: 44px; padding: 6px 10px; background: #fff; color: var(--tinta); font-size: .95rem; flex-basis: 90px }
+
+.leccion { width: 100%; display: flex; gap: 14px; align-items: center; background: var(--papel); border-radius: 16px; padding: 14px 16px }
+.leccion:hover { box-shadow: inset 0 0 0 2px var(--azul) }
+.sello { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 700 1.1rem var(--titulos); background: var(--azul-claro); color: var(--azul-hondo) }
+.sello.hecho { background: var(--naranja); color: var(--tinta) }
+.avance { height: 10px; border-radius: 9px; background: var(--azul-claro); overflow: hidden }
+.avance i { display: block; height: 100%; background: var(--azul); border-radius: 9px }
+.paso { background: var(--papel); border-radius: 22px; padding: 24px 20px; display: grid; gap: 16px; font-size: 1.12rem }
+.opcion { width: 100%; padding: 14px 16px; min-height: 52px; border-radius: 14px; border: 1.5px solid #A9B6D6; background: #fff; font-weight: 500 }
+.opcion.bien { border-color: var(--azul); background: var(--azul-claro); font-weight: 700 }
+.opcion.no { border-color: var(--rojo); background: var(--rojo-claro) }
+.opciones { display: grid; gap: 10px }
+.reparto { display: flex; gap: 2px; height: 56px }
+.reparto div { min-width: 0; background: var(--azul); border-radius: 12px }
+.reparto div + div { background: #A9BCE6 }
+
+.grafica svg { width: 100%; height: auto; display: block; overflow: visible }
+.grafica text { font: 500 12px Figtree, sans-serif; fill: var(--tinta2) }
+.grafica text.fuerte { font-weight: 700; fill: var(--tinta); font-size: 14px }
+.grafica .banda { fill: transparent; cursor: pointer }
+.grafica .banda:hover, .grafica .banda:focus { fill: rgba(47, 95, 208, .09); outline: 0 }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums }
+th, td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--linea) }
+th:first-child, td:first-child { text-align: left }
+.codigo { font: 500 .88rem ui-monospace, Menlo, monospace; overflow-wrap: anywhere; background: var(--fondo); padding: 12px; border-radius: 12px; user-select: all }
+ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px }
+.listo { text-align: center; justify-items: center; padding: 6vh 0 }
+.listo .palomita { width: 96px; height: 96px; border-radius: 50%; background: var(--azul); color: #fff; display: grid; place-items: center }
+.listo .palomita svg { width: 52px; stroke: #fff; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.listo .cifra { font-size: 2.8rem }
+@media (prefers-reduced-motion: no-preference) {
+  .liquido { animation: subir .8s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 100%; transform-box: fill-box }
+  @keyframes subir { from { transform: scaleY(0) } }
+}
+legend { padding: 0; margin-bottom: 6px }
+.dos label { align-content: end }
+select { padding-right: 40px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355608A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 20px }

@@ -1,0 +1,9 @@
+{
+  "name": "Banco familiar", "short_name": "Banco", "lang": "es-MX",
+  "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#EDF2FB", "theme_color": "#EDF2FB",
+  "icons": [
+    { "src": "icono-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
