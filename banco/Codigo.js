@@ -12,9 +12,13 @@
 
 const COLUMNAS = ['id', 'fecha', 'tipo', 'apartado', 'cambio_tarjeta', 'cambio_apartado', 'nota', 'hecho_por', 'apartado_id', 'promo_id', 'operacion']
 
-/** Córrela una vez desde el editor. En el registro aparece tu código de inicio. */
+// Vacío si el programa está pegado a la hoja (Extensiones > Apps Script). Si es un proyecto aparte, el id de la hoja.
+const HOJA_ID = ''
+const libro_ = () => (HOJA_ID ? SpreadsheetApp.openById(HOJA_ID) : SpreadsheetApp.getActiveSpreadsheet())
+
+/** Prepara la hoja. Corre sola la primera vez que se abre la página; tu código de inicio queda en la hoja "Inicio". */
 function instalar() {
-  const hoja = SpreadsheetApp.getActiveSpreadsheet()
+  const hoja = libro_()
   if (!hoja.getSheetByName('Movimientos')) {
     const h = hoja.insertSheet('Movimientos')
     h.getRange(1, 1, 1, COLUMNAS.length).setValues([COLUMNAS]).setFontWeight('bold')
@@ -25,6 +29,7 @@ function instalar() {
   if (!p.getProperty('secreto')) p.setProperty('secreto', azar_())
   const db = leer_()
   if (!db.sistema.config) { db.sistema = sistemaNuevo(azar_().slice(0, 12)); guardar_(db) }
+  if (!hoja.getSheetByName('Inicio')) hoja.insertSheet('Inicio').getRange(1, 1, 1, 2).setValues([['Código de inicio', "'" + db.sistema.config.codigo]])
   console.log(db.sistema.config.configurado ? 'El banco ya está configurado.' : 'Tu código de inicio es: ' + db.sistema.config.codigo)
 }
 
@@ -37,8 +42,8 @@ function doPost(e) {
     // Una operación a la vez: evita que dos cobros simultáneos gasten el mismo dinero.
     if (!candado.tryLock(20000)) return json_({ error: 'El banco está ocupado. Intenta otra vez.' })
     const q = JSON.parse(e.postData.contents)
+    if (!libro_().getSheetByName('Inicio')) instalar()
     const db = leer_()
-    if (!db.sistema.config) return json_({ error: 'Falta correr "instalar" en Apps Script.' })
     r = bancoApi(db, q.accion, q.token, q.datos, { ahora: Date.now(), azar: azar_, hash: hash_ })
     guardar_(db)
   } catch (err) {
@@ -60,9 +65,9 @@ function hash_(texto) {
 }
 
 function leer_() {
-  const hoja = SpreadsheetApp.getActiveSpreadsheet()
+  const hoja = libro_()
   const s = hoja.getSheetByName('Sistema'), m = hoja.getSheetByName('Movimientos')
-  if (!s || !m) throw new Error('Faltan las hojas: corre "instalar".')
+  if (!s || !m) throw new Error('Faltan hojas del banco.')
   const sistema = {}
   if (s.getLastRow()) for (const [k, v] of s.getRange(1, 1, s.getLastRow(), 2).getValues()) if (k) sistema[k] = JSON.parse(v)
   const n = m.getLastRow() - 1
@@ -72,7 +77,7 @@ function leer_() {
 
 // Primero los movimientos y luego lo demás. Cada parte se escribe de un solo golpe.
 function guardar_(db) {
-  const hoja = SpreadsheetApp.getActiveSpreadsheet()
+  const hoja = libro_()
   if (db.nuevos.length) {
     const h = hoja.getSheetByName('Movimientos'), fin = h.getLastRow(), faltan = fin + db.nuevos.length - h.getMaxRows()
     if (faltan > 0) h.insertRowsAfter(h.getMaxRows(), faltan + 200)

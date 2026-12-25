@@ -105,7 +105,7 @@ function vConfigurar() {
     <label>Usuario<input name="${k}.usuario" autocapitalize="none" autocorrect="off" spellcheck="false" ${opcional ? '' : 'required'}></label></div>
     <label>${k === 'hija' ? 'PIN de 6 números' : 'Contraseña'}<input name="${k}.clave" type="password" autocomplete="new-password" ${k === 'hija' ? 'inputmode="numeric" maxlength="6"' : ''} ${opcional ? '' : 'required'}></label></fieldset>`
   return `<form class="papel" data-forma="configurar" style="gap:26px"><div class="forma"><h1>Vamos a abrir el banco</h1>
-    <label>Código de inicio<span class="suave chico">Apareció en Apps Script al ejecutar “instalar”.</span><input name="codigo" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label>Código de inicio<span class="suave chico">Está en tu hoja de Drive, en la pestaña “Inicio”.</span><input name="codigo" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <label>Nombre del banco<input name="nombre" maxlength="40" placeholder="Banco de…" required></label></div>
     ${persona('papa1', 'Tú', 'Administras el banco. Contraseña de 8 caracteres o más.')}
     ${persona('papa2', 'La otra persona que administra', 'Opcional. Tiene los mismos permisos que tú.', true)}

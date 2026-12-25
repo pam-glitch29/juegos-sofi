@@ -185,6 +185,12 @@ test('contraseñas: bloqueo, cambio y cierre de sesiones', async () => {
   await mal(/sesión/, 'estado', hija)
 })
 
+test('se instala sola con la primera visita', async () => {
+  g = google(reloj)
+  assert.equal((await api('publico')).configurado, false)
+  assert.match(g.hojas.Inicio[0][1], /^[0-9a-f]{12}$/)
+})
+
 test('instalar otra vez no borra nada', async () => {
   await nuevoBanco()
   await bien('depositar', papa, { monto: 777 })

@@ -13,12 +13,12 @@ Los datos viven en una hoja de cálculo de tu Google Drive.
 
 1. Abre [sheets.new](https://sheets.new) y ponle nombre, por ejemplo "Banco (datos)". **No la compartas con nadie.**
 2. En esa hoja entra a **Extensiones > Apps Script**. Borra lo que aparezca, pega todo el contenido de `Codigo.js` y guarda.
-3. Arriba, elige la función **instalar** y presiona **Ejecutar**. Google pide permiso para usar esa hoja.
-   Como el programa es tuyo y no está publicado, puede avisar que "no está verificado": entra a **Configuración avanzada** y continúa.
-4. Abajo, en el registro, aparece tu **código de inicio**. Cópialo y no lo compartas.
-5. Presiona **Implementar > Nueva implementación**, tipo **Aplicación web**. En "Ejecutar como" elige **Yo**
-   y en "Quién tiene acceso" elige **Cualquier persona**. Copia la dirección que termina en `/exec`.
-6. Pega esa dirección en `config.js` y publica el cambio. Abre la página y, con el código de inicio, crea las tres cuentas.
+3. Presiona **Implementar > Nueva implementación**, tipo **Aplicación web**. En "Ejecutar como" elige **Yo**
+   y en "Quién tiene acceso" elige **Cualquier persona**. Google pide permiso para usar esa hoja; si avisa que el programa
+   "no está verificado", es porque es tuyo: entra a **Configuración avanzada** y continúa.
+4. Copia la dirección que termina en `/exec`, pégala en `config.js` y publica el cambio.
+5. Abre la página una vez. El banco se instala solo y deja tu **código de inicio** en la pestaña "Inicio" de la hoja.
+   Con ese código creas las tres cuentas.
 
 "Cualquier persona" permite que la página se comunique con el banco, no que vean tu hoja. Sin usuario y contraseña no contesta nada.
 Si tu cuenta de Google es de una empresa y no aparece esa opción, usa una cuenta personal.
