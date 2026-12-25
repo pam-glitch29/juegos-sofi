@@ -21,7 +21,7 @@ export const MODULOS = [
       {
         id: 'necesito', titulo: '¿Lo necesito o lo quiero?',
         pasos: [
-          { t: 'Dos clases de gastos', p: ['Necesidad: algo que te hace falta para vivir, estar sana o estudiar.', 'Deseo: algo que te gustaría tener, pero puedes estar bien sin eso. Querer cosas no tiene nada de malo. El truco es saber cuál es cuál.'] },
+          { t: 'Dos clases de gastos', p: ['Necesidad: algo que te hace falta para vivir, tener salud o estudiar.', 'Deseo: algo que te gustaría tener, pero puedes estar bien sin eso. Querer cosas no tiene nada de malo. El truco es saber cuál es cuál.'] },
           { t: 'Clasifica', p: ['Toca cada cosa y decide.'], juego: 'clasificar' },
           { t: 'La regla de los tres días', p: ['Si algo se te antoja mucho, espera tres días. Si al cuarto día todavía lo quieres, piénsalo en serio.', 'Muchos antojos se van solos, y tu dinero se queda.'] },
         ],
@@ -83,12 +83,12 @@ export const MODULOS = [
         id: 'candado', titulo: 'El apartado con candado',
         pasos: [
           { t: 'Un trato con el banco', p: ['Puedes prometer que no vas a tocar un dinero hasta cierta fecha. A cambio, el banco te paga un interés más alto.', 'En los bancos de adultos esto se llama inversión a plazo fijo.'] },
-          { t: 'Lo que ganas y lo que sueltas', p: ['Ganas: más interés, y te proteges de tus propios antojos.', 'Sueltas: si mañana quieres ese dinero, no puedes sacarlo. Por eso solo se guarda con candado lo que estás segura de no necesitar.'] },
+          { t: 'Lo que ganas y lo que sueltas', p: ['Ganas: más interés, y te proteges de tus propios antojos.', 'Sueltas: si mañana quieres ese dinero, no puedes sacarlo. Por eso solo se guarda con candado lo que sabes que no vas a necesitar.'] },
           { t: 'No pongas todo en un solo lugar', p: ['Una buena mezcla: algo en la tarjeta para gastar, algo en un apartado libre por si surge un imprevisto, y algo con candado para crecer.'] },
         ],
         preguntas: [
           { q: '¿Por qué el candado paga más?', o: ['Porque prometes dejar el dinero más tiempo', 'Porque es de suerte'], ok: 0, por: 'El banco premia tu paciencia y tu promesa.' },
-          { q: 'La próxima semana es el cumpleaños de tu mejor amiga. ¿Dónde guardas lo del regalo?', o: ['En un apartado con candado a seis meses', 'En la tarjeta o en un apartado libre'], ok: 1, por: 'Lo vas a necesitar pronto, así que no debe tener candado.' },
+          { q: 'La próxima semana es el cumpleaños de alguien de tu salón. ¿Dónde guardas lo del regalo?', o: ['En un apartado con candado a seis meses', 'En la tarjeta o en un apartado libre'], ok: 1, por: 'Lo vas a necesitar pronto, así que no debe tener candado.' },
           { q: '¿Qué dinero sí conviene guardar con candado?', o: ['Todo el que tengo', 'El que sé que no voy a necesitar hasta esa fecha'], ok: 1, por: 'Siempre deja algo libre para imprevistos.' },
         ],
         mision: { t: 'Abre un apartado con candado, aunque sea con poquito.', logro: 'candado', ir: 'apartados', boton: 'Ir a mis apartados' },
@@ -117,7 +117,7 @@ export const MODULOS = [
         pasos: [
           { t: 'Tres distancias', p: ['Corto plazo: menos de un mes. Un helado, un libro.', 'Mediano plazo: de uno a seis meses. Unos patines, un regalo especial.', 'Largo plazo: más de seis meses. Una bici, un viaje, una computadora.'] },
           { t: 'La parte difícil es la mitad', p: ['Empezar emociona y terminar también. A la mitad es cuando dan ganas de gastarlo en otra cosa.', 'Ayuda ponerle nombre a tu apartado, ver cómo se llena el frasco y celebrar cada cuarto de camino.'] },
-          { t: 'Varias metas a la vez', p: ['Puedes tener una meta cercana y otra lejana. La cercana te mantiene animada mientras la lejana crece.', 'Decide cuánto va a cada una antes de que llegue el dinero.'] },
+          { t: 'Varias metas a la vez', p: ['Puedes tener una meta cercana y otra lejana. La cercana te mantiene con ganas mientras la lejana crece.', 'Decide cuánto va a cada una antes de que llegue el dinero.'] },
         ],
         preguntas: [
           { q: 'Hoy es enero y quieres unos patines para abril. Esa meta es a…', o: ['Corto plazo', 'Mediano plazo', 'Largo plazo'], ok: 1, por: 'Son unos tres meses: entre uno y seis.' },
@@ -147,9 +147,9 @@ export const MODULOS = [
       {
         id: 'tarjeta', titulo: 'Usar bien tu tarjeta',
         pasos: [
-          { t: 'La tarjeta no tiene dinero adentro', p: ['Es una llave. Tu dinero está en el banco, y la tarjeta solo dice “esta cuenta es de ella”.', 'Por eso, si la pierdes, tus papás la cancelan y te dan otra. Tu dinero sigue ahí.'] },
+          { t: 'La tarjeta no tiene dinero adentro', p: ['Es una llave. Tu dinero está en el banco, y la tarjeta solo dice “esta es la cuenta”.', 'Por eso, si la pierdes, tus papás la cancelan y te dan otra. Tu dinero sigue ahí.'] },
           { t: 'Pagar sin sentirlo', p: ['Con monedas ves cómo se vacía tu mano. Con tarjeta no lo ves, y es fácil gastar de más.', 'Antes de pagar pregúntate: ¿me alcanza?, ¿lo necesito o lo quiero?, ¿mañana me va a seguir gustando?'] },
-          { t: 'Secretos y trampas', p: ['Tu PIN no se comparte con nadie más que con tus papás. Ni con tu mejor amiga.', 'Si alguien te escribe que ganaste un premio y te pide tu contraseña o dinero, es una trampa. No contestes y avísales a tus papás.'] },
+          { t: 'Secretos y trampas', p: ['Tu PIN no se comparte con nadie más que con tus papás. Ni con tus amistades.', 'Si alguien te escribe que ganaste un premio y te pide tu contraseña o dinero, es una trampa. No contestes y avísales a tus papás.'] },
         ],
         preguntas: [
           { q: 'Perdiste tu tarjeta. ¿Qué haces primero?', o: ['Avisar a mis papás para que la cancelen', 'Esperar unos días a ver si aparece'], ok: 0, por: 'Mientras más rápido avises, mejor. Tu dinero sigue en el banco.' },

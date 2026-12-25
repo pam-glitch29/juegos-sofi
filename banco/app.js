@@ -1,4 +1,5 @@
-import { api, DEMO, haySesion, guardarSesion } from './api.js'
+import { api, DEMO, haySesion, guardarSesion, hayBanco, idBanco, idDeLiga, elegirBanco, olvidarBanco } from './api.js'
+import { PLANTILLA } from './config.js'
 import { proyectar, semanalPara, aCentavos } from './calculos.js'
 import { MODULOS, LECCIONES, COSAS } from './lecciones.js'
 
@@ -35,7 +36,7 @@ const ICONO = {
 }
 const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[n]}</svg>`
 
-// Frasco: azul lo que ella puso, naranja lo que ganó, hasta donde llega su meta.
+// Frasco: azul lo que se puso, naranja lo que ganó, hasta donde llega la meta.
 let nFrasco = 0
 function frasco(a) {
   const id = 'f' + ++nFrasco, alto = 84
@@ -65,7 +66,8 @@ function plastico(titulo, cifra, pie) {
 // ---------- Pantallas ----------
 function render() {
   let h
-  if (!S.e) h = S.publico && !S.publico.configurado ? vConfigurar() : vEntrar()
+  if (!hayBanco()) h = S.crear ? vCrear() : vBienvenida()
+  else if (!S.e) h = S.publico && !S.publico.configurado ? vConfigurar() : vEntrar()
   else if (S.listo) h = vListo()
   else if (S.cobro) h = vCobro()
   else if (S.leccion) h = vLeccion()
@@ -78,7 +80,8 @@ function render() {
 const ir = (v) => { S.vista = v; S.leccion = S.cobro = S.listo = null; render(); scrollTo(0, 0) }
 
 const barraDemo = () => `<div class="demo"><span>Esto es una demostración con datos inventados. Al recargar, todo vuelve a empezar.</span>
-  <div class="botones"><button class="boton" data-a="demo" data-u="sofi">Ver como hija</button><button class="boton" data-a="demo" data-u="mama">Ver como mamá</button><button class="boton" data-a="demo-tarjeta">Acercar tarjeta</button></div></div>`
+  <div class="botones"><button class="boton" data-a="demo" data-u="luna">Ver como Luna</button><button class="boton" data-a="demo" data-u="mama">Ver como mamá</button><button class="boton" data-a="demo-tarjeta">Acercar tarjeta</button></div>
+  <a href="./" style="color:inherit">Salir de la demostración</a></div>`
 
 function encabezado() {
   return `<header class="arriba fila"><h1>${S.vista === 'inicio' ? 'Hola, ' + esc(S.e.yo.nombre) : { apartados: 'Apartados', aprender: 'Aprender', movimientos: 'Movimientos', tarjeta: 'Tarjeta', reglas: 'Reglas del banco' }[S.vista]}</h1>
@@ -96,7 +99,32 @@ function vEntrar() {
     <p class="suave">${S.tarjetaPendiente ? 'Leímos una tarjeta. Entra con tu cuenta para continuar.' : 'Entra con tu usuario.'}</p>
     <label>Usuario<input name="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <label>Contraseña o PIN<input name="clave" type="password" autocomplete="current-password" required></label>
-    <p class="error" role="alert"></p><button class="boton">Entrar</button></form>`
+    <p class="error" role="alert"></p><button class="boton">Entrar</button>
+    <button type="button" class="liga" data-a="otro-banco">Este no es mi banco</button></form>`
+}
+
+function vBienvenida() {
+  return `<main style="padding-top:5vh"><section><h1 style="font-size:2.2rem">Un banco para enseñar a ahorrar</h1>
+    <p>Ustedes guardan el efectivo. Su hija o hijo ve su saldo, hace apartados que ganan interés, paga con una tarjeta NFC y aprende con 10 lecciones.</p></section>
+    <section><button class="boton" data-a="crear">Crear el banco de mi familia</button><a class="boton claro" href="?demo">Probar la demostración</a></section>
+    <form class="papel" data-forma="liga"><h2>Ya tenemos banco</h2><label>Pega la liga de tu familia<input name="liga" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+    <p class="error" role="alert"></p><button class="boton claro">Abrir mi banco</button></form>
+    <p class="suave chico">Cada banco vive en el Google Drive de su familia. Esta página no guarda ni ve los datos de nadie.</p></main>`
+}
+
+function vCrear() {
+  return `<header class="arriba fila"><h1>Crea tu banco</h1><button class="liga" data-a="bienvenida">Volver</button></header>
+    <p class="suave" style="margin-bottom:18px">Son unos 5 minutos en una computadora, con tu cuenta personal de Google. Es gratis y se hace una sola vez.</p>
+    <main style="gap:14px"><section class="papel"><h2>1. Copia la hoja</h2><p>Se guarda en tu Drive, con el programa del banco adentro. No la compartas con nadie.</p>
+      <a class="boton" href="https://docs.google.com/spreadsheets/d/${PLANTILLA}/copy" target="_blank" rel="noopener">Copiar la hoja</a></section>
+    <section class="papel"><h2>2. Enciende tu banco</h2><ol>
+      <li>En tu copia, abre <b>Extensiones</b> y luego <b>Apps Script</b>.</li>
+      <li>Presiona <b>Implementar</b> y luego <b>Nueva implementación</b>.</li>
+      <li>En el engrane elige <b>Aplicación web</b>.</li>
+      <li>En “Quién tiene acceso” elige <b>Cualquier persona</b>. Así la página puede hablar con tu banco; tu hoja sigue siendo privada.</li>
+      <li>Presiona <b>Implementar</b> y autoriza. Si Google avisa que no está verificado, entra a <b>Configuración avanzada</b> y continúa: es tu propia copia y solo pide permiso para esa hoja.</li></ol></section>
+    <form class="papel" data-forma="liga"><h2>3. Pega la dirección</h2><label>La que termina en /exec<input name="liga" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://script.google.com/…/exec" required></label>
+      <p class="error" role="alert"></p><button class="boton">Conectar mi banco</button></form></main>`
 }
 
 function vConfigurar() {
@@ -105,11 +133,11 @@ function vConfigurar() {
     <label>Usuario<input name="${k}.usuario" autocapitalize="none" autocorrect="off" spellcheck="false" ${opcional ? '' : 'required'}></label></div>
     <label>${k === 'hija' ? 'PIN de 6 números' : 'Contraseña'}<input name="${k}.clave" type="password" autocomplete="new-password" ${k === 'hija' ? 'inputmode="numeric" maxlength="6"' : ''} ${opcional ? '' : 'required'}></label></fieldset>`
   return `<form class="papel" data-forma="configurar" style="gap:26px"><div class="forma"><h1>Vamos a abrir el banco</h1>
-    <label>Código de inicio<span class="suave chico">Está en tu hoja de Drive, en la pestaña “Inicio”.</span><input name="codigo" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label>Código de inicio<span class="suave chico">Está en tu hoja de Google, en la pestaña “Inicio”. No lo compartas.</span><input name="codigo" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <label>Nombre del banco<input name="nombre" maxlength="40" placeholder="Banco de…" required></label></div>
     ${persona('papa1', 'Tú', 'Administras el banco. Contraseña de 8 caracteres o más.')}
     ${persona('papa2', 'La otra persona que administra', 'Opcional. Tiene los mismos permisos que tú.', true)}
-    ${persona('hija', 'Tu hija', 'Ve su dinero, maneja sus apartados y toma las lecciones.')}
+    ${persona('hija', 'Tu hija o hijo', 'Ve su dinero, maneja sus apartados y toma las lecciones.')}
     <p class="error" role="alert"></p><button class="boton">Abrir el banco</button></form>`
 }
 
@@ -185,7 +213,10 @@ function vInicioAdmin() {
     <section><h2>Lo último</h2>${listaMovs(e.movimientos.slice(0, 4))}</section>`
 }
 
-const ligaTarjeta = () => location.origin + location.pathname.replace(/index\.html$/, '') + '#t=' + S.e.tarjeta
+const pagina = () => location.origin + location.pathname.replace(/index\.html$/, '')
+const ligaFamiliar = () => pagina() + '?b=' + idBanco()
+// Sin el banco, para que quepa en una NTAG213: el teléfono de los papás ya sabe cuál es.
+const ligaTarjeta = () => pagina() + '#t=' + S.e.tarjeta
 function vTarjeta() {
   const e = S.e
   if (!e.tarjeta) return `<section class="papel"><h2>Crear la tarjeta de ${esc(e.hija)}</h2><p>El banco crea una dirección secreta que vas a grabar en la tarjeta NFC.</p><button class="boton" data-a="tarjeta-nueva">Crear tarjeta</button></section>`
@@ -216,7 +247,8 @@ function vReglas() {
     <p class="error" role="alert"></p><button class="boton">Guardar cambios</button></form>
     <section><h2>Promociones</h2>${e.promos.length ? `<ul class="lista">${e.promos.map((p) => `<li><span><b>${esc(p.nombre)}</b><br><span class="suave chico">${p.tipo === 'interes' ? `${pct(p.valor)} extra al mes` : `Ponen ${pct(p.valor)} de lo que aparte. Van ${pesos(p.dado)} de ${pesos(p.tope)}`}. Del ${fechaLarga(p.inicio)} al ${fechaLarga(p.fin)}.</span></span><button class="liga" data-a="promo-terminar" data-id="${p.id}">Terminar</button></li>`).join('')}</ul>` : '<p class="suave">No hay promociones activas.</p>'}
     <button class="boton claro" data-a="promo">Crear promoción</button></section>
-    <section><h2>Cuentas</h2><ul class="lista">${e.miembros.map((m) => `<li><span><b>${esc(m.nombre)}</b><br><span class="suave chico">Usuario: ${esc(m.usuario)}</span></span><button class="liga" data-a="clave" data-id="${m.id}">Cambiar ${m.rol === 'hija' ? 'PIN' : 'contraseña'}</button></li>`).join('')}</ul></section>`
+    <section><h2>Cuentas</h2><ul class="lista">${e.miembros.map((m) => `<li><span><b>${esc(m.nombre)}</b><br><span class="suave chico">Usuario: ${esc(m.usuario)}</span></span><button class="liga" data-a="clave" data-id="${m.id}">Cambiar ${m.rol === 'hija' ? 'PIN' : 'contraseña'}</button></li>`).join('')}</ul></section>
+    ${DEMO ? '' : `<section class="papel"><h2>Abrirlo en otro teléfono</h2><p>Manda esta liga a tu familia. Cada quien entra con su usuario.</p><div class="codigo" id="liga">${esc(ligaFamiliar())}</div><button class="boton claro" data-a="copiar">Copiar liga</button></section>`}`
 }
 
 function vCobro() {
@@ -407,7 +439,7 @@ const A = {
   cerrar,
   async salir() { cerrar(); try { await api('salir') } catch { /* igual se cierra aquí */ } guardarSesion(null); S.e = null; S.vista = 'inicio'; S.leccion = S.cobro = S.listo = null; render() },
   'mi-cuenta': () => abrir(`<div class="forma"><h2>Mi cuenta</h2><button class="boton claro" data-a="clave" data-id="${S.e.yo.id}">Cambiar mi PIN</button><button class="boton claro" data-a="salir">Salir</button><button class="liga" data-a="cerrar">Volver</button></div>`),
-  async demo(d) { const r = await api('entrar', { usuario: d.u, clave: d.u === 'sofi' ? '123456' : 'demostracion' }); cerrar(); S.e = r.estado; ir('inicio') },
+  async demo(d) { const r = await api('entrar', { usuario: d.u, clave: d.u === 'luna' ? '123456' : 'demostracion' }); cerrar(); S.e = r.estado; ir('inicio') },
   async 'demo-tarjeta'() { const r = await api('entrar', { usuario: 'mama', clave: 'demostracion' }); S.e = r.estado; S.vista = 'inicio'; S.leccion = S.listo = null; if (!S.e.tarjeta) S.e = (await api('tarjeta_nueva')).estado; usarTarjeta(S.e.tarjeta) },
   depositar: () => abrir(forma('Agregar dinero', `<label>¿Cuánto recibieron?${inputMonto('monto', 'required autofocus')}</label><label>¿De dónde viene?<input name="nota" maxlength="80" placeholder="Regalo de la abuela" autocomplete="off"></label>`, 'Agregar'),
     (f, operacion) => mandar('depositar', { monto: leerMonto(f.get('monto')), nota: f.get('nota'), operacion }, (e) => `Listo. Ahora hay ${pesos(e.disponible)} disponibles`)),
@@ -425,7 +457,7 @@ const A = {
   tasa(d) { const a = buscar(d.id); abrir(forma(`Interés de ${esc(a.nombre)}`, `<label>% al mes<span class="suave chico">Déjalo vacío para usar el interés general.</span><input name="tasa" inputmode="decimal" value="${a.tasa_especial ?? ''}"></label>`, 'Guardar'), (f) => mandar('apartado_tasa', { apartado: a.id, tasa: f.get('tasa').trim().replace(',', '.') }, 'Interés actualizado')) },
   promo() {
     const h = S.e.hoy
-    abrir(forma('Crear promoción', `<label>Tipo<select name="tipo" data-tipo><option value="aporte">Ponemos dinero cuando ella ahorre</option><option value="interes">Interés extra por unos días</option></select></label>
+    abrir(forma('Crear promoción', `<label>Tipo<select name="tipo" data-tipo><option value="aporte">Ponemos dinero cuando ahorre</option><option value="interes">Interés extra por unos días</option></select></label>
       <label>Nombre<input name="nombre" maxlength="60" required placeholder="Mes del ahorro" autocomplete="off"></label>
       <div class="dos"><label><span data-et>Por cada $100, ponemos $</span><input name="valor" inputmode="decimal" value="20" required></label><label data-tope>Máximo en total<input name="tope" inputmode="decimal" value="200"></label></div>
       <div class="dos"><label>Empieza<input type="date" name="inicio" min="${h}" value="${h}" required></label><label>Termina<input type="date" name="fin" min="${h}" value="${sumaDias(h, 30)}" required></label></div>`, 'Crear'),
@@ -434,7 +466,7 @@ const A = {
   'promo-terminar'(d) { const p = S.e.promos.find((x) => x.id === +d.id); abrir(forma(`¿Terminar “${esc(p.nombre)}”?`, '<p>Lo que ya se dio se queda en su cuenta.</p>', 'Terminar', true), () => mandar('promo_terminar', { promo: p.id }, 'Promoción terminada')) },
   'tarjeta-nueva'() { if (!S.e.tarjeta) return mandar('tarjeta_nueva', {}, 'Tarjeta creada. Falta grabarla'); abrir(forma('¿Reemplazar la tarjeta?', '<p>La tarjeta actual deja de servir. Tendrás que grabar la nueva dirección.</p>', 'Reemplazar', true), () => mandar('tarjeta_nueva', {}, 'Tarjeta nueva lista para grabar')) },
   'tarjeta-cancelar': () => abrir(forma('¿Cancelar la tarjeta?', '<p>Nadie podrá usarla para pagar. El dinero sigue en la cuenta.</p>', 'Cancelar tarjeta', true), () => mandar('tarjeta_cancelar', {}, 'Tarjeta cancelada')),
-  async copiar() { try { await navigator.clipboard.writeText(ligaTarjeta()); avisar('Dirección copiada') } catch { getSelection().selectAllChildren($('#liga')); avisar('Mantén presionado el texto para copiarlo') } },
+  async copiar() { try { await navigator.clipboard.writeText($('#liga').textContent); avisar('Copiado') } catch { getSelection().selectAllChildren($('#liga')); avisar('Mantén presionado el texto para copiarlo') } },
   async grabar() {
     const c = new AbortController()
     abrir('<div class="forma"><h2>Acerca la tarjeta</h2><p>Ponla en la parte de atrás del teléfono y no la muevas.</p><button class="boton claro" data-a="cerrar">Cancelar</button></div>')
@@ -458,7 +490,25 @@ const A = {
   'otra-cosa'() { S.leccion.cosa = (S.leccion.cosa ?? 0) + 1; S.leccion.resp = undefined; render() },
 }
 
+Object.assign(A, {
+  crear() { S.crear = true; render(); scrollTo(0, 0) },
+  bienvenida() { S.crear = false; render(); scrollTo(0, 0) },
+  'otro-banco'() { if (DEMO) { location.href = './'; return } olvidarBanco(); S.publico = S.e = null; S.crear = false; render() },
+})
+
 const FORMAS = {
+  async liga(f) {
+    const id = idDeLiga(f.get('liga'))
+    if (!id) throw new Error('Esa dirección no es de un banco. Debe terminar en /exec, o ser la liga que te mandó tu familia.')
+    elegirBanco(id)
+    try { S.publico = await api('publico') } catch {
+      elegirBanco(null)
+      throw new Error('Ese banco no contesta. Revisa que en “Quién tiene acceso” diga “Cualquier persona” y que copiaste la dirección completa.')
+    }
+    S.crear = false
+    if (haySesion()) await refrescar()
+    continuarTarjeta(); scrollTo(0, 0)
+  },
   async entrar(f) { S.e = (await api('entrar', { usuario: f.get('usuario'), clave: f.get('clave') })).estado; S.vista = 'inicio'; continuarTarjeta() },
   async configurar(f) {
     const p = (k) => ({ nombre: f.get(k + '.nombre'), usuario: f.get(k + '.usuario'), clave: f.get(k + '.clave') })
@@ -513,7 +563,7 @@ for (const e of ['pointerover', 'focusin', 'click']) document.addEventListener(e
 // ---------- Tarjeta NFC: abre esta misma página con #t=… ----------
 function leerDireccion() {
   const t = new URLSearchParams(location.hash.slice(1)).get('t')
-  if (location.hash) history.replaceState(null, '', location.pathname) // que la clave no se quede a la vista
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search) // que la clave no se quede a la vista
   return t
 }
 function usarTarjeta(t) {
@@ -522,7 +572,7 @@ function usarTarjeta(t) {
   if (t !== S.e.tarjeta) { ir('inicio'); avisar('Esta tarjeta está cancelada o no es de este banco'); return }
   S.leccion = S.listo = null; S.cobro = { op: crypto.randomUUID(), tarjeta: t }; render(); scrollTo(0, 0)
 }
-const continuarTarjeta = () => (S.tarjetaPendiente ? usarTarjeta(S.tarjetaPendiente) : render())
+const continuarTarjeta = () => (S.e && S.tarjetaPendiente ? usarTarjeta(S.tarjetaPendiente) : render())
 async function refrescar() {
   if (!haySesion()) return
   try { S.e = (await api('estado')).estado; return true } catch (e) { fallo(e) }
@@ -537,7 +587,8 @@ document.addEventListener('visibilitychange', async () => {
 async function empezar() {
   S.tarjetaPendiente = leerDireccion()
   try {
-    if (DEMO) return void (S.tarjetaPendiente ? await A['demo-tarjeta']() : await A.demo({ u: 'sofi' }))
+    if (DEMO) return void (S.tarjetaPendiente ? await A['demo-tarjeta']() : await A.demo({ u: 'luna' }))
+    if (!hayBanco()) return render()
     if (haySesion()) { try { S.e = (await api('estado')).estado; return continuarTarjeta() } catch (e) { if (!e.sinSesion) throw e } }
     S.publico = await api('publico'); render()
   } catch (e) {

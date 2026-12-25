@@ -19,19 +19,19 @@ export async function abrirDemo() {
 
   irA(-75)
   const inicio = await llamar('configurar', null, {
-    codigo: 'demo', nombre: 'Banco Sofi',
+    codigo: 'demo', nombre: 'Banco Luna',
     papa1: { nombre: 'Mamá', usuario: 'mama', clave: 'demostracion' },
     papa2: { nombre: 'Papá', usuario: 'papa', clave: 'demostracion' },
-    hija: { nombre: 'Sofi', usuario: 'sofi', clave: '123456' },
+    hija: { nombre: 'Luna', usuario: 'luna', clave: '123456' },
   })
   const P = inicio.token
-  const H = (await llamar('entrar', null, { usuario: 'sofi', clave: '123456' })).token
+  const H = (await llamar('entrar', null, { usuario: 'luna', clave: '123456' })).token
   const haz = async (t, accion, datos = {}) => {
     const r = await llamar(accion, t, datos)
     if (r.error) throw new Error(accion + ': ' + r.error)
     return r.estado
   }
-  await haz(P, 'reglas', { nombre: 'Banco Sofi', tasa_libre: 2, tasa_candado: 3, premio_leccion: 1000 })
+  await haz(P, 'reglas', { nombre: 'Banco Luna', tasa_libre: 2, tasa_candado: 3, premio_leccion: 1000 })
   await haz(P, 'depositar', { monto: 120000, nota: 'Regalo de la abuela' })
   await haz(P, 'tarjeta_nueva')
   let e = await haz(H, 'apartado_crear', { nombre: 'Bici nueva', icono: '🚲', meta: 280000, fecha_meta: f(150) })

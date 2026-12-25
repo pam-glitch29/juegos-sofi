@@ -344,7 +344,7 @@ function hacer(db, yo, accion, d, x, hoy, sesion) {
       break
     }
     case 'leccion':
-      if (admin) no('Las lecciones solo cuentan desde la cuenta de tu hija.')
+      if (admin) no('Las lecciones solo cuentan desde la cuenta de quien ahorra.')
       if (!LECCIONES_VALIDAS.includes(d.leccion)) no('Esa lección no existe.')
       if (s.lecciones.includes(d.leccion)) break
       s.lecciones.push(d.leccion)
