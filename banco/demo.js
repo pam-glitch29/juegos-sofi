@@ -1,25 +1,25 @@
-// Demostración: la misma base de datos, corriendo dentro del navegador con datos inventados.
-const CDN = 'https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.6.4/dist/'
-
+// Demostración: las mismas reglas de Codigo.js, corriendo en el navegador con datos inventados.
 export async function abrirDemo() {
-  const [{ PGlite }, { pgcrypto }, sql] = await Promise.all([
-    import(CDN + 'index.js'), import(CDN + 'contrib/pgcrypto.js'),
-    fetch('./base-de-datos.sql').then((r) => r.text()),
-  ])
-  const db = new PGlite({ extensions: { pgcrypto } })
-  const res = await db.exec(sql)
-  await db.exec(`create or replace function banco.ahora() returns timestamptz language sql stable as
-    $$ select coalesce(nullif(current_setting('demo.ahora', true), '')::timestamptz, now()) $$`)
-
-  const llamar = async (accion, token, datos) =>
-    (await db.query('select public.banco_api($1,$2,$3) r', [accion, token, JSON.stringify(datos)])).rows[0].r
+  await new Promise((bien, mal) => {
+    const e = document.createElement('script')
+    e.src = 'Codigo.js'; e.onload = bien; e.onerror = mal; document.head.append(e)
+  })
+  const db = { sistema: window.sistemaNuevo('demo'), movimientos: [], nuevos: [] }
+  let corrido = 0
+  const x = {
+    get ahora() { return Date.now() + corrido * 864e5 },
+    azar: () => (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, ''),
+    hash: (t) => t, // aquí no hay nada que proteger
+  }
+  // Copia de ida y vuelta, como si viajara por internet.
+  const llamar = async (accion, token, datos) => JSON.parse(JSON.stringify(window.bancoApi(db, accion, token, datos, x)))
   const dia = (n) => new Date(Date.now() + n * 864e5)
-  const irA = (n) => db.query("select set_config('demo.ahora', $1, false)", [n === null ? '' : dia(n).toISOString()])
+  const irA = (n) => { corrido = n || 0 }
   const f = (n) => dia(n).toISOString().slice(0, 10)
 
-  await irA(-75)
+  irA(-75)
   const inicio = await llamar('configurar', null, {
-    codigo: res.at(-1).rows[0].codigo_de_inicio, nombre: 'Banco Sofi',
+    codigo: 'demo', nombre: 'Banco Sofi',
     papa1: { nombre: 'Mamá', usuario: 'mama', clave: 'demostracion' },
     papa2: { nombre: 'Papá', usuario: 'papa', clave: 'demostracion' },
     hija: { nombre: 'Sofi', usuario: 'sofi', clave: '123456' },
@@ -39,19 +39,19 @@ export async function abrirDemo() {
   await haz(H, 'apartar', { apartado: bici, monto: 60000 })
   e = await haz(H, 'apartado_crear', { nombre: 'Viaje a la playa', icono: '✈️', candado: true, fecha_meta: f(200) })
   await haz(H, 'apartar', { apartado: e.apartados[1].id, monto: 30000 })
-  await irA(-50)
+  irA(-50)
   await haz(P, 'depositar', { monto: 45000, nota: 'Domingo del abuelo' })
   await haz(H, 'apartar', { apartado: bici, monto: 30000 })
   await haz(H, 'leccion', { leccion: 'origen' })
-  await irA(-33)
+  irA(-33)
   await haz(P, 'cobrar', { monto: 18500, nota: 'Libro' })
   await haz(H, 'leccion', { leccion: 'necesito' })
-  await irA(-20)
+  irA(-20)
   await haz(P, 'depositar', { monto: 30000, nota: 'Venta de pulseras' })
   await haz(H, 'apartar', { apartado: bici, monto: 20000 })
-  await irA(-4)
+  irA(-4)
   await haz(P, 'cobrar', { monto: 6500, nota: 'Helado con amigas' })
-  await irA(null)
+  irA(null)
   e = await haz(P, 'estado')
   await haz(P, 'promo_crear', { tipo: 'aporte', nombre: 'Mes del ahorro', valor: 20, tope: 20000, inicio: e.hoy, fin: f(20) })
   return { llamar }

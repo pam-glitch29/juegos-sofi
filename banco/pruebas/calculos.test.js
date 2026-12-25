@@ -19,12 +19,13 @@ test('el plan semanal alcanza la meta y no se pasa', () => {
   }
   assert.equal(semanalPara({ inicial: 100000, meta: 100001, tasa: 5, dias: 60 }), 0)
 })
-test('las lecciones y la base de datos usan los mismos nombres', () => {
-  const sql = readFileSync(new URL('../base-de-datos.sql', import.meta.url), 'utf8')
-  const lista = sql.match(/'leccion', ''\) not in \(([^)]+)\)/)[1].replace(/'/g, '').split(',')
+test('las lecciones y Codigo.js usan los mismos nombres', () => {
+  const codigo = readFileSync(new URL('../Codigo.js', import.meta.url), 'utf8')
+  const lista = codigo.match(/LECCIONES_VALIDAS = \[([^\]]+)\]/)[1].replace(/[' ]/g, '').split(',')
   assert.deepEqual(LECCIONES.map((l) => l.id).sort(), lista.sort())
+  const misiones = codigo.slice(codigo.indexOf('misiones: {'), codigo.indexOf("if (yo.rol === 'admin') {"))
   for (const l of LECCIONES) {
     for (const q of l.preguntas) assert.ok(q.o[q.ok] && q.por)
-    if (l.mision) assert.ok(sql.includes(`'${l.mision.logro}', exists`) || sql.includes(`'${l.mision.logro}', (select`), l.mision.logro)
+    if (l.mision) assert.match(misiones, new RegExp('\\b' + l.mision.logro + ':'))
   }
 })

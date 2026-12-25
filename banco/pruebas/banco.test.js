@@ -1,29 +1,24 @@
-// Corre la base de datos real (Postgres) en memoria y prueba las reglas del banco.
+// Corre Codigo.js completo, con una imitación de los servicios de Google, y prueba las reglas del banco.
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { PGlite } from '@electric-sql/pglite'
-import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { google } from './google.js'
 
-const sql = readFileSync(new URL('../base-de-datos.sql', import.meta.url), 'utf8')
-let db, papa, hija
+let g, papa, hija, reloj
 
-const api = async (accion, token = null, datos = {}) =>
-  (await db.query('select public.banco_api($1,$2,$3) r', [accion, token, JSON.stringify(datos)])).rows[0].r
+// Cada llamada pasa por doPost y por la hoja, como en la realidad.
+const api = async (accion, token = null, datos = {}) => g.llamar({ accion, token, datos })
 const bien = async (...a) => { const r = await api(...a); assert.equal(r.error, undefined, r.error); return r.estado }
 const mal = async (patron, ...a) => assert.match((await api(...a)).error ?? 'sin error', patron)
-const fecha = (f) => db.query("select set_config('demo.ahora', $1, false)", [f + 'T12:00:00-06:00'])
+const fecha = (f) => { reloj.ms = Date.parse(f + 'T12:00:00-06:00') }
 const apartado = (e, nombre) => e.apartados.find((a) => a.nombre === nombre)
 
 async function nuevoBanco() {
-  db = new PGlite({ extensions: { pgcrypto } })
-  await db.exec('create role anon')
-  const r = await db.exec(sql)
-  await db.exec(`create or replace function banco.ahora() returns timestamptz language sql stable as
-    $$ select coalesce(nullif(current_setting('demo.ahora', true), '')::timestamptz, now()) $$`)
-  await fecha('2026-06-01') // lunes
-  const codigo = r.at(-1).rows[0].codigo_de_inicio
+  reloj = { ms: 0 }
+  fecha('2026-06-01') // lunes
+  g = google(reloj)
+  g.instalar()
+  const codigo = g.registro.at(-1).split(': ')[1]
   const datos = { codigo, nombre: 'Banco Prueba',
     papa1: { nombre: 'Mamá', usuario: 'Mama', clave: 'secreta-1' },
     papa2: { nombre: 'Papá', usuario: 'papa', clave: 'secreta-2' },
@@ -49,7 +44,7 @@ test('depósitos, cobros y repetidos', async () => {
   await mal(/No alcanza.*\$379\.50/, 'cobrar', papa, { monto: 37951, tarjeta: t })
   await bien('tarjeta_nueva', papa)
   await mal(/cancelada/, 'cobrar', papa, { monto: 100, tarjeta: t })
-  for (const m of [0, -5, 1.5, 'x', null, 99999999999]) await mal(/cantidad/, 'cobrar', papa, { monto: m })
+  for (const m of [0, -5, 1.5, 'x' , null, 99999999999]) await mal(/cantidad/, 'cobrar', papa, { monto: m })
   await mal(/motivo/, 'ajustar', papa, { monto: 100, quitar: true })
   e = await bien('ajustar', papa, { monto: 950, quitar: true, nota: 'error' })
   assert.equal(e.disponible, 37000)
@@ -65,12 +60,36 @@ test('la hija no puede hacer cosas de administrador', async () => {
   await mal(/sesión/, 'estado', null)
 })
 
-test('anon solo puede usar la puerta de entrada', async () => {
-  await db.exec('set role anon')
-  await assert.rejects(db.query('select * from banco.miembros'), /permission denied/)
-  await assert.rejects(db.query('select banco.disponible()'), /permission denied/)
-  assert.equal((await api('publico')).configurado, true)
-  await db.exec('reset role')
+test('sin contraseña no se obtiene nada, y la hoja no guarda contraseñas', async () => {
+  assert.deepEqual(await api('publico'), { configurado: true, banco: 'Banco Prueba' })
+  const todo = JSON.stringify(g.hojas)
+  for (const k of ['secreta-1', '123456', papa, hija]) assert.ok(!todo.includes(k))
+  assert.match((await g.crudo('basura')).error, /problema/)
+  await mal(/No conozco/, 'constructor', papa)
+})
+
+test('la hoja guarda pesos legibles y las notas nunca son fórmulas', async () => {
+  await nuevoBanco()
+  await bien('depositar', papa, { monto: 12345, nota: '=1+1' })
+  const e = await bien('estado', papa)
+  assert.equal(e.movimientos[0].nota, '=1+1'); assert.equal(e.disponible, 12345)
+  assert.equal(g.hojas.Movimientos[1][4], 123.45)
+  g.max.Movimientos = 2 // la hoja se llena y crece
+  await bien('depositar', papa, { monto: 1 })
+  assert.equal((await bien('estado', papa)).disponible, 12346)
+})
+
+test('si la escritura se corta, el interés no se paga dos veces', async () => {
+  await nuevoBanco()
+  await bien('depositar', papa, { monto: 100000 })
+  const id = (await bien('apartado_crear', hija, { nombre: 'A', icono: '🎁' })).apartados[0].id
+  await bien('apartar', hija, { apartado: id, monto: 100000 })
+  await fecha('2026-06-08')
+  g.fallarSistema = true
+  await mal(/problema/, 'estado', hija)
+  g.fallarSistema = false
+  const e = await bien('estado', hija)
+  assert.equal(e.movimientos.filter((m) => m.tipo === 'interes').length, 1)
 })
 
 test('interés: se calcula por día y se paga los lunes', async () => {
@@ -97,7 +116,7 @@ test('interés: se calcula por día y se paga los lunes', async () => {
   await fecha('2026-06-29')
   e = await bien('estado', papa)
   assert.equal(apartado(e, 'Bici').saldo, 91265 + 183)
-  await mal(/no es válido/, 'reglas', papa, { nombre: 'B', tasa_libre: 90, tasa_candado: 3, premio_leccion: 0 })
+  await mal(/entre 0 y 50/, 'reglas', papa, { nombre: 'B', tasa_libre: 90, tasa_candado: 3, premio_leccion: 0 })
   // Todo el dinero cuadra al cerrar.
   e = await bien('apartado_cerrar', hija, { apartado: id })
   assert.equal(e.disponible, 10000 + 91448); assert.equal(e.apartados.length, 0)
@@ -166,9 +185,10 @@ test('contraseñas: bloqueo, cambio y cierre de sesiones', async () => {
   await mal(/sesión/, 'estado', hija)
 })
 
-test('el archivo se puede volver a correr sin perder datos', async () => {
+test('instalar otra vez no borra nada', async () => {
   await nuevoBanco()
   await bien('depositar', papa, { monto: 777 })
-  await db.exec(sql)
+  g.instalar()
+  assert.match(g.registro.at(-1), /ya está/)
   assert.equal((await bien('estado', papa)).disponible, 777)
 })

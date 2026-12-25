@@ -1,4 +1,4 @@
-// Programa de educación financiera. Los "id" deben coincidir con la lista de base-de-datos.sql.
+// Programa de educación financiera. Los "id" deben coincidir con la lista de Codigo.js.
 // Cada lección: pasos para leer o jugar, preguntas y una misión que se cumple usando el banco.
 export const MODULOS = [
   {

@@ -1,6 +1,6 @@
-import { SUPABASE_URL, SUPABASE_LLAVE_PUBLICA } from './config.js'
+import { URL_BANCO } from './config.js'
 
-export const DEMO = !SUPABASE_URL
+export const DEMO = !URL_BANCO
 const GUARDADO = 'banco.sesion'
 let token = null
 try { token = DEMO ? null : localStorage.getItem(GUARDADO) } catch { /* navegación privada */ }
@@ -20,25 +20,19 @@ async function llamar(accion, datos) {
     demo ??= import('./demo.js').then((m) => m.abrirDemo())
     try { await demo } catch (e) {
       console.error(e); demo = null
-      throw new ErrorBanco('No se pudo abrir la demostración. Revisa tu internet y recarga la página.')
+      throw new ErrorBanco('No se pudo abrir la demostración. Recarga la página.')
     }
     return (await demo).llamar(accion, token, datos)
   }
-  let r
   try {
-    r = await fetch(SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/banco_api', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_LLAVE_PUBLICA },
-      body: JSON.stringify({ p_accion: accion, p_token: token, p_datos: datos }),
-    })
-  } catch {
-    throw new ErrorBanco('No hay conexión con el banco. Revisa tu internet e intenta otra vez.')
+    // Va como texto simple y sin cookies: así lo acepta Google desde otra página.
+    const r = await fetch(URL_BANCO, { method: 'POST', credentials: 'omit', body: JSON.stringify({ accion, token, datos }) })
+    if (!r.ok) throw new Error('HTTP ' + r.status)
+    return await r.json()
+  } catch (e) {
+    console.error(e)
+    throw new ErrorBanco('No pudimos comunicarnos con el banco. Revisa tu internet e intenta otra vez.')
   }
-  if (!r.ok) {
-    console.error('banco_api', r.status, await r.text())
-    throw new ErrorBanco(`El banco no contestó bien (error ${r.status}). Intenta otra vez en un momento.`)
-  }
-  return r.json()
 }
 
 export async function api(accion, datos = {}) {

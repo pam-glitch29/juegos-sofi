@@ -7,17 +7,27 @@ Un banco de juguete con dinero de verdad: los papás guardan el efectivo y la ap
 
 Mientras `config.js` esté vacío, la página funciona como **demostración** con datos inventados.
 
-## Ponerlo a funcionar (una sola vez)
+## Ponerlo a funcionar (una sola vez, desde una computadora)
 
-1. Crea una cuenta gratis en [supabase.com](https://supabase.com) y un proyecto nuevo. Guarda la contraseña que te pide; no se usa en la aplicación.
-2. En el proyecto abre **SQL Editor**, pega todo el contenido de `base-de-datos.sql` y presiona **Run**.
-   Abajo aparece tu **código de inicio**. Cópialo y no lo compartas.
-3. Copia dos datos del proyecto: la **URL** (`https://….supabase.co`) y la llave pública (**publishable**, o **anon** en proyectos viejos).
-   Van en `config.js`. Esas dos pueden ser públicas. La llave **secret** o **service_role** no va nunca aquí.
-4. Publica los cambios y abre la página. Con el código de inicio creas las tres cuentas.
+Los datos viven en una hoja de cálculo de tu Google Drive.
 
-El plan gratuito de Supabase pausa los proyectos que pasan alrededor de una semana sin uso. No se pierde nada: se
-reactiva desde su panel, y los intereses de esos días se calculan solos.
+1. Abre [sheets.new](https://sheets.new) y ponle nombre, por ejemplo "Banco (datos)". **No la compartas con nadie.**
+2. En esa hoja entra a **Extensiones > Apps Script**. Borra lo que aparezca, pega todo el contenido de `Codigo.js` y guarda.
+3. Arriba, elige la función **instalar** y presiona **Ejecutar**. Google pide permiso para usar esa hoja.
+   Como el programa es tuyo y no está publicado, puede avisar que "no está verificado": entra a **Configuración avanzada** y continúa.
+4. Abajo, en el registro, aparece tu **código de inicio**. Cópialo y no lo compartas.
+5. Presiona **Implementar > Nueva implementación**, tipo **Aplicación web**. En "Ejecutar como" elige **Yo**
+   y en "Quién tiene acceso" elige **Cualquier persona**. Copia la dirección que termina en `/exec`.
+6. Pega esa dirección en `config.js` y publica el cambio. Abre la página y, con el código de inicio, crea las tres cuentas.
+
+"Cualquier persona" permite que la página se comunique con el banco, no que vean tu hoja. Sin usuario y contraseña no contesta nada.
+Si tu cuenta de Google es de una empresa y no aparece esa opción, usa una cuenta personal.
+
+En la hoja, **Movimientos** se puede leer cuando quieras. No la edites a mano: los saldos salen de ahí.
+Para corregir algo usa "Corregir el saldo" en la aplicación. La hoja oculta "Sistema" no se toca.
+
+Si algún día cambia `Codigo.js`: pégalo otra vez, y en **Implementar > Administrar implementaciones** edita la que ya existe
+y elige **Nueva versión**. Así la dirección sigue siendo la misma.
 
 ## La tarjeta NFC
 
@@ -38,5 +48,5 @@ genera interés compuesto. Todo usa la hora de la Ciudad de México. Cambiar una
 ## Pruebas
 
 ```
-cd pruebas && npm install && npm test
+cd pruebas && npm test
 ```

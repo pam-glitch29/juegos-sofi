@@ -105,7 +105,7 @@ function vConfigurar() {
     <label>Usuario<input name="${k}.usuario" autocapitalize="none" autocorrect="off" spellcheck="false" ${opcional ? '' : 'required'}></label></div>
     <label>${k === 'hija' ? 'PIN de 6 números' : 'Contraseña'}<input name="${k}.clave" type="password" autocomplete="new-password" ${k === 'hija' ? 'inputmode="numeric" maxlength="6"' : ''} ${opcional ? '' : 'required'}></label></fieldset>`
   return `<form class="papel" data-forma="configurar" style="gap:26px"><div class="forma"><h1>Vamos a abrir el banco</h1>
-    <label>Código de inicio<span class="suave chico">Apareció al final cuando corriste el archivo en Supabase.</span><input name="codigo" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label>Código de inicio<span class="suave chico">Apareció en Apps Script al ejecutar “instalar”.</span><input name="codigo" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
     <label>Nombre del banco<input name="nombre" maxlength="40" placeholder="Banco de…" required></label></div>
     ${persona('papa1', 'Tú', 'Administras el banco. Contraseña de 8 caracteres o más.')}
     ${persona('papa2', 'La otra persona que administra', 'Opcional. Tiene los mismos permisos que tú.', true)}
@@ -487,14 +487,16 @@ document.addEventListener('click', async (ev) => {
   if (!b) { if (ev.target === ventana) cerrar(); return }
   if (b.dataset.ocupado) return
   b.dataset.ocupado = 1
-  try { await A[b.dataset.a](b.dataset) } catch (e) { fallo(e) } finally { delete b.dataset.ocupado }
+  const lento = setTimeout(() => b.classList.add('espera'), 150)
+  try { await A[b.dataset.a](b.dataset) } catch (e) { fallo(e) } finally { clearTimeout(lento); b.classList.remove('espera'); delete b.dataset.ocupado }
 })
 document.addEventListener('submit', async (ev) => {
   const f = ev.target.closest('[data-forma]'); if (!f) return
   ev.preventDefault()
   const b = $('button:not([type=button])', f); if (b.disabled) return
-  b.disabled = true; $('.error', f).textContent = ''
-  try { await FORMAS[f.dataset.forma](new FormData(f)) } catch (e) { fallo(e, f) } finally { b.disabled = false }
+  const dice = b.textContent
+  b.disabled = true; b.textContent = 'Un momento…'; $('.error', f).textContent = ''
+  try { await FORMAS[f.dataset.forma](new FormData(f)) } catch (e) { fallo(e, f) } finally { b.disabled = false; b.textContent = dice }
 })
 document.addEventListener('input', (ev) => {
   const t = ev.target, c = t.closest('[data-calc]')
